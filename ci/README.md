@@ -10,7 +10,19 @@ that wrote this repository is not allowed to create workflow files:
 ```
 
 That is a sensible guard against a token slipping arbitrary code into CI, so
-nothing tries to work around it. Install it with one copy:
+nothing tries to work around it. It was confirmed twice against `main`'s merge
+commit and on a fresh branch, by `git push` **and** by the Contents API — both
+403. An automated session therefore cannot turn this repository into one with
+CI, and the supported way to get the executable is the one-click builder in the
+repository root:
+
+```
+double-click BUILD-6GB.bat      ->  harness\setup\nvidia-6gb\victory.exe
+```
+
+This workflow stays for a human with `workflows` permission (or a owner-added
+file through the GitHub web editor) who wants the build to happen on a runner
+instead of on the laptop. Install it with one copy:
 
 ```powershell
 mkdir .github\workflows -Force

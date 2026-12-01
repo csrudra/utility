@@ -36,7 +36,7 @@ upstream commit, the patch-table hash, every source file's hash and the budget.
 | | `[1]` default target | `[2]` |
 |---|---|---|
 | fork | **VIctory-NVIDIA** (`trustno1-coder/VIctory-NVIDIA`) | CCS03 (`JozefDeTremmerie/CCS03`) |
-| edits | 15 | 20 |
+| edits | 16 (14 `core`, 1 `measured`, 1 `lto`) | 20 (17 `core`, 2 `levels`, 1 `lto`) |
 | what it compiles | one card budget of **5120 MB** that the fork derives the texture line, the card buffer copies and the targets' room from; 640 MB kept free for the driver; arenas 3072 MB; in-place title memory 1024 MB; the fork's own soft texture budget 2560 MB; `play` starts at a 1080p scene upscaled to 1440p | a hard texture ceiling of 3072 MB, 62 % share on a ≤8 GiB card, title copies 255, in-place 1 GiB, the staging/landing/fetch/capture pools halved |
 | when the card is full | idle copies are swept (the fork's eviction model) | the copy is refused (missing-texture blocks) |
 | started with | `victory play` (its own compiled profile) | `victory run --execute --console series-s` |
@@ -63,8 +63,16 @@ install path (`setup\nvidia-6gb\victory.exe`) is detected automatically.
 
 ## First-time setup (4 basic questions; profile selection if needed)
 
+**Build the edition before this wizard** — double-click `..\BUILD-6GB.bat`, or
+`[12]` from the menu. Both run with `-Install`, which writes the build's path
+into `config.json`, so question 2 below normally does not appear at all.
+
 1. **Where is the game file?** — a file picker opens; choose your `game_scarlett_master.exe`.
-2. **Where is the harness?** — choose `victory.exe` (built from CCS03, see below).
+2. **Where is the harness?** — only asked when no build is configured. Then pick
+   the edition's own executable, `setup\nvidia-6gb\victory.exe` (or
+   `setup\ccs03-6gb\victory.exe`). Do **not** point it at an older
+   `setup\victory.exe`: that is a different binary without the compiled budget,
+   and it would be started with environment switches instead of its own.
 3. **Where should logs go?** — pick any folder (default: `harness\data\`). This folder is your "send to AI" bundle.
 4. **Windows 10?** — detected automatically; the CCS03-specific D3D12 file check is advisory and does not diagnose every black screen.
 
