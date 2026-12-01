@@ -43,7 +43,7 @@ Rust file. Run it before bumping a `verified_commit`.
 | the card budget | **5120 MB, compiled** (`vram_budget_cap`) — the fork derives the texture line, the card buffer copies and the targets' room from it | 62 % of a ≤8 GiB card, plus a hard 3072 MB texture ceiling |
 | what it does when full | sweeps idle copies (the fork's eviction model) | refuses the copy (missing-texture blocks) |
 | key numbers | keep-free 640 MB, arenas 3072 MB, in-place 1024 MB, soft budget 2560 MB, `--res 1080to1440` | ceiling 3072 MB, copies 255, in-place 1 GiB, staging/fetch/queue halved |
-| why it is here | portwatch-vi.xyz lists it at 58.8 % overall, 12.6 fps median — the best NVIDIA entry there — and its memory model is the one that fits a 5 GiB budget | the launcher's original fork; its source documents the small-VRAM heuristics, but it has no eviction |
+| why it is here | 58.8 % on portwatch-vi.xyz (12.6 fps median, 584 testers) and the highest NVIDIA frame rate buildwatch.online records (21 fps); foxhound scores higher overall (65 %) but its reports say faces are not drawn. Its memory model is the one that fits a 5 GiB budget | the launcher's original fork; its source documents the small-VRAM heuristics, but it has no eviction |
 
 Both editions print the same edition string from `victory budget`, and the
 manifest next to the executable records which target it is

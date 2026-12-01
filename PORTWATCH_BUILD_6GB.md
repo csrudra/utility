@@ -13,7 +13,7 @@ one (§1); the CCS03 edition that came before is kept as the second target (§2)
 | upstream | `trustno1-coder/VIctory-NVIDIA` @ `main`, pinned to a commit | `JozefDeTremmerie/CCS03` @ `ccs03`, pinned to a commit |
 | the memory decision | **one** compiled card budget (5120 MB); the fork derives the texture line, the card buffer copies and the targets' room from it | a compiled texture ceiling (3072 MB) and share (62 %), plus pool sizes |
 | when the card is full | sweeps idle copies (eviction) | refuses the copy (missing-texture blocks) |
-| portwatch-vi.xyz, 2026-12-01 | 58.8 % overall, 12.6 fps median — the best NVIDIA entry on that board | not listed on that board |
+| portwatch-vi.xyz, 2026-12-01 | 58.8 % overall, 12.6 fps median, 584 testers (foxhound scores higher at 65 %, but its reports say faces are not drawn) | not listed on that board |
 | start command | `victory play` (the fork's own profile, compiled) | `victory run --execute --console series-s` |
 
 Both print `6 GB / 16 GB edition (…)` from `victory budget`, and the manifest
@@ -56,9 +56,12 @@ patches, builds and verifies. `build/6gb/targets.json` names the upstreams.
 
 ## 1. VIctory-NVIDIA — what is compiled in (the default target)
 
-Why this fork: it is the highest-ranked NVIDIA build on portwatch-vi.xyz
-(58.8 % overall, 12.6 fps median, against 41.3 % for `NVIctory` and 58.6 % for
-`Whiplash-NVIDIA`; that board's numbers are its own report, not reproduced here),
+Why this fork: it is near the top of both boards and has the highest NVIDIA
+frame rate either records (portwatch-vi.xyz 58.8 % at 12.6 fps median, 584
+testers; buildwatch.online 21 fps average). `foxhound` scores higher on portwatch
+(65 %) but reports that faces and heads are not drawn, and `Whiplash-NVIDIA`
+carries a 1.9-crash-an-hour rate; those boards' numbers are their own reports,
+not reproduced here.
 it has the DLSS/Frame-Generation
 path this hardware class needs, and — the reason it is the better *base* for a
 budget edition — it already has a memory-separation model in its source: a card

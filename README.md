@@ -11,6 +11,7 @@ This checkout currently contains two related pieces:
 
 ## Start here
 
+- [Provenance — pulled, computed, designed, and what was wrong](PROVENANCE.md) every number in this repository, and where it came from
 - [Giving a helper the game's structure without the game](GAME_TREE.md) metadata only: tree, API census, shader layout, one instrumented run
 - [The profile bundle — what a helper can see of your machine](PROFILE_BUNDLE.md) `[13]` + `harness/collect-profile.ps1`: hardware, manifest, API census, timeline, redacted, no game files
 - [The 6 GB / 16 GB edition — a build, not a flag set](PORTWATCH_BUILD_6GB.md) `build/6gb` + `harness/build-6gb.ps1`: memory limits compiled into VIctory-NVIDIA (default) and CCS03, with `victory budget` as proof

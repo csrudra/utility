@@ -40,7 +40,7 @@ upstream commit, the patch-table hash, every source file's hash and the budget.
 | what it compiles | one card budget of **5120 MB** that the fork derives the texture line, the card buffer copies and the targets' room from; 640 MB kept free for the driver; arenas 3072 MB; in-place title memory 1024 MB; the fork's own soft texture budget 2560 MB; `play` starts at a 1080p scene upscaled to 1440p | a hard texture ceiling of 3072 MB, 62 % share on a ≤8 GiB card, title copies 255, in-place 1 GiB, the staging/landing/fetch/capture pools halved |
 | when the card is full | idle copies are swept (the fork's eviction model) | the copy is refused (missing-texture blocks) |
 | started with | `victory play` (its own compiled profile) | `victory run --execute --console series-s` |
-| why | portwatch-vi.xyz lists it at 58.8 % overall, 12.6 fps median — the best NVIDIA entry there — and it is the only one of the two that evicts instead of refusing | the launcher's original fork; its source documents the small-VRAM heuristics |
+| why | portwatch-vi.xyz (2026-12-01) lists it at 58.8 % overall, 12.6 fps median (584 testers), and buildwatch.online gives it the highest NVIDIA frame rate it records (21 fps). foxhound scores higher on portwatch (65 %) but its own reports say faces and heads are not drawn. Ours is the only one of the two editions that evicts instead of refusing | the launcher's original fork; its source documents the small-VRAM heuristics |
 
 The whole tables, the arithmetic and the limits are in
 [`../PORTWATCH_BUILD_6GB.md`](../PORTWATCH_BUILD_6GB.md).
