@@ -47,7 +47,7 @@ upstream commit, the patch-table hash, every source file's hash and the budget.
 | | `[1]` default target | `[2]` |
 |---|---|---|
 | fork | **VIctory-NVIDIA** (`trustno1-coder/VIctory-NVIDIA`) | CCS03 (`JozefDeTremmerie/CCS03`) |
-| edits | 17 (15 `core`, 1 `measured`, 1 `lto`) | 20 (17 `core`, 2 `levels`, 1 `lto`) |
+| edits | 16 (15 `core`, 1 `measured`; no `lto` — upstream already does fat LTO) | 20 (17 `core`, 2 `levels`, 1 `lto`) |
 | what it compiles | one card budget of **5120 MB** that the fork derives the texture line, the card buffer copies and the targets' room from; 640 MB kept free for the driver; arenas 3072 MB; in-place title memory 1024 MB; the fork's own soft texture budget 2560 MB; `play` starts at a 1080p scene upscaled to 1440p | a hard texture ceiling of 3072 MB, 62 % share on a ≤8 GiB card, title copies 255, in-place 1 GiB, the staging/landing/fetch/capture pools halved |
 | when the card is full | idle copies are swept (the fork's eviction model) | the copy is refused (missing-texture blocks) |
 | started with | `victory play` (its own compiled profile) | `victory run --execute --console series-s` |
@@ -58,7 +58,7 @@ The whole tables, the arithmetic and the limits are in
 
 Before it compiles anything, `[12]` (and `BUILD-6GB.bat`) runs the same table as a
 dry run — `build-6gb.ps1 -Check` — which takes about a minute and writes nothing.
-The log opens with the table's identity (`Table : 17 entries, sha256(lf) …`), so a
+The log opens with the table's identity (`Table : 16 entries, sha256(lf) …`), so a
 stale or half-copied `build\6gb\<target>\edits.json` fails with *"the patch table is
 not usable … entries: 1"* instead of a 40-minute build that ends in a puzzle about
 counting. A tree left behind by a failed run is detected and replaced rather than
