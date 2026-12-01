@@ -175,9 +175,9 @@ or from PowerShell in `harness\`:
 .\build-6gb.ps1 -Ref <commit>         # pin another commit
 ```
 
-`BUILD-6GB.bat` in the repository root is the same thing without typing:
+`harness\BUILD-6GB.bat` is the same thing without typing:
 double-click it (it never passes `-Force`, because `-Check` writes nothing), and
-`BUILD-6GB.bat ccs03` for the other fork. It always runs the dry run first:
+`harness\BUILD-6GB.bat ccs03` for the other fork. It always runs the dry run first:
 
 ```
 Step 1 of 2: build-6gb.ps1 -Target nvidia -Measured -Lto -Check   ~1 minute
@@ -240,10 +240,10 @@ so it cannot recur:
 FAILED: the patch table is not usable, so no source file was touched.
   entries: 1
   - it has 1 entries, but target 'nvidia' expects 17
-FIX: double-click REPAIR-TABLES.bat in the repository root.
+FIX: double-click REPAIR-TABLES.bat, beside this script.
 ```
 
-`REPAIR-TABLES.bat` restores `build\6gb` with `git restore` in a checkout, or by
+`harness\REPAIR-TABLES.bat` restores `build\6gb` with `git restore` in a checkout, or by
 downloading the file from `raw.githubusercontent.com` in a ZIP copy, then verifies
 the count and SHA-256 and offers to build. Two rules follow from the failures:
 

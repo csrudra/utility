@@ -18,6 +18,6 @@ Do not combine switches collected from different VIctory-family branches. A `VIC
 ## Related material
 
 - [Black/blank output triage](PORTWATCH_720P_BLACKSCREEN.md)
-- [Lighting and black-screen source review](harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md)
+- [Lighting and black-screen source review](../harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md)
 - [Historical PortWatch source survey](PORTWATCH_FIX_REPORT.md)
 - [Historical patch catalog and limits](PORTWATCH_BREAKTHROUGH_REUSE_6GB.md)

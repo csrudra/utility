@@ -4,7 +4,7 @@
 from this repository, because this repository had no renderer source. That is
 still true of *recipes assembled from other people's reported numbers* — but it is
 no longer true of the build. [`PORTWATCH_BUILD_6GB.md`](PORTWATCH_BUILD_6GB.md)
-and [`build/6gb/`](build/6gb/README.md) now change the VIctory source itself: the
+and [`build/6gb/`](../build/6gb/README.md) now change the VIctory source itself: the
 memory budget is compiled in, a hard texture ceiling applies, the launcher stops
 exporting the switches it used to invent, and `victory budget` prints what the
 binary was built for. What remains unmeasured is the effect on *your* frame rate;
@@ -29,8 +29,8 @@ For a useful performance comparison, match the exact fork/commit, executable, sa
 ## Current black/dark-output guidance
 
 - [`PORTWATCH_720P_BLACKSCREEN.md`](PORTWATCH_720P_BLACKSCREEN.md) — symptom classification and evidence-first triage.
-- [`harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md`](harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md) — what the current launcher and checked upstream snapshots establish, limitations, and evidence needed for a specific diagnosis.
-- [`harness/README.md`](harness/README.md) — launcher behavior and fork-specific caveats.
-- [`PORTWATCH_FIX_REPORT.md`](PORTWATCH_FIX_REPORT.md) and [`portwatch-analysis/`](portwatch-analysis/README.md) — dated source survey and research catalogs. Their measurements remain source claims, not a validated plan for one machine.
+- [`harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md`](../harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md) — what the current launcher and checked upstream snapshots establish, limitations, and evidence needed for a specific diagnosis.
+- [`harness/README.md`](../harness/README.md) — launcher behavior and fork-specific caveats.
+- [`PORTWATCH_FIX_REPORT.md`](PORTWATCH_FIX_REPORT.md) and [`portwatch-analysis/`](../portwatch-analysis/README.md) — dated source survey and research catalogs. Their measurements remain source claims, not a validated plan for one machine.
 
 The active question of a particular black frame cannot be answered from this repo alone. It needs the symptom type, same-scene screenshot, matching logs/settings, selected fork and commit, and hardware/driver details.

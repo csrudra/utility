@@ -13,11 +13,11 @@ That is a sensible guard against a token slipping arbitrary code into CI, so
 nothing tries to work around it. It was confirmed twice against `main`'s merge
 commit and on a fresh branch, by `git push` **and** by the Contents API — both
 403. An automated session therefore cannot turn this repository into one with
-CI, and the supported way to get the executable is the one-click builder in the
-repository root:
+CI, and the supported way to get the executable is the one-click builder in
+`harness\`:
 
 ```
-double-click BUILD-6GB.bat      ->  harness\setup\nvidia-6gb\victory.exe
+double-click harness\BUILD-6GB.bat  ->  harness\setup\nvidia-6gb\victory.exe
 ```
 
 This workflow stays for a human with `workflows` permission (or a owner-added
