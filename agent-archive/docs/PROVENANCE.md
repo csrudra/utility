@@ -9,7 +9,7 @@ unverified), **wrong** (things I stated and later corrected).
 
 | Source | Pinned at | Role |
 |---|---|---|
-| `trustno1-coder/VIctory-NVIDIA` | `5fabb46eaf6e` (`main`, 2026-12-01) | **the base that is built**: 356 `.rs`, 11 crates + `xtask`. Every one of the 17 edits in `build/6gb/nvidia/edits.json` is anchored in this tree. |
+| `trustno1-coder/VIctory-NVIDIA` | `5fabb46eaf6e` (`main`, 2026-12-01) | **the base that is built**: 356 `.rs`, 11 crates + `xtask`. Every one of the 16 edits in `build/6gb/nvidia/edits.json` is anchored in this tree. |
 | `JozefDeTremmerie/CCS03` | `a00b2f79bf3f` (branch `ccs03`) | second target, 20 edits in `build/6gb/ccs03/edits.json`. Note: `main` has moved on (`4e17478b`); the pin is an older commit on the `ccs03` branch, which is fine because the build downloads by SHA. |
 | `ImTaneax/VIctory-RTX3050-4gb` | `add7c0919ce3` (`main`, downloaded 2026-12-01 07:57Z) | **read only.** 261 `.rs`. Its `bench/nightlog.md` is the only A/B log on 4 GB / 16 GB hardware; one of its settings is compiled in by `-Measured`. No file of its is copied here. |
 | `OBERON-gg/miranda` | `24378dd0fcbd` (2026-12-01) | **read only, not used.** 260 `.rs`; its repository description is word-for-word VIctory-NVIDIA's, so it is an older snapshot of it plus "crash fixes" per buildwatch. Nothing from it is in this edition. |
@@ -87,7 +87,7 @@ Each of these is a quote from a source above, with the file it lives in:
   what the edition caps at.
 - 1920 × 1080 = 2.07 Mpx against 2560 × 1440 = 3.69 Mpx → 44 % fewer pixels in
   the scene pass.
-- 17 edits (15 `core`, 1 `measured`, 1 `lto`), each anchor occurring exactly once, second
+- 16 edits (15 `core`, 1 `measured`), each anchor occurring exactly once, second
   pass changing nothing, patched Rust parsing without errors (tree-sitter — a
   syntax parser, not `rustc`).
 - `harness/logdigest.py` verified against a synthetic tracing log: dedupe, series

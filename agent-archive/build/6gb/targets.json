@@ -23,14 +23,16 @@
         "budget"
       ],
       "launch": "play",
-      "expected_entries": 17,
+      "expected_entries": 16,
       "allowed_groups": [
         "core",
-        "lto",
         "measured"
       ],
-      "table_sha256": "479a3869a76aed29a886dd1ac2403ca5c30d8588e0893930c81487aaf8214490",
-      "table_verified_at": "2026-12-01"
+      "table_sha256": "5940d23a10b596cc21297748fab8bcf2c5664435538d8277231a15ceb1276881",
+      "table_verified_at": "2026-12-01",
+      "group_notes": {
+        "lto": "upstream already builds with lto = \"fat\" and codegen-units = 1, which is stronger than the thin LTO this flag used to add - so the table has no lto group and the flag does nothing here"
+      }
     },
     {
       "id": "ccs03",

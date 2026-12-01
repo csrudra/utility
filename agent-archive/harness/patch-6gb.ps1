@@ -200,7 +200,17 @@ if ($tableProblems.Count -gt 0) {
 
 foreach ($asked in $groups) {
   if ($tableGroups -notcontains $asked) {
-    Write-Host ("  note: group '{0}' does not occur in this table (has: {1})" -f $asked, ($tableGroups -join ', ')) -ForegroundColor Yellow
+    # A group the target documents as unnecessary is not a warning: say why.
+    $note = $null
+    if ($targetSpec -and $targetSpec.PSObject.Properties['group_notes']) {
+      $notes = $targetSpec.group_notes
+      if ($notes -and $notes.PSObject.Properties[$asked]) { $note = [string]$notes.$asked }
+    }
+    if ($note) {
+      Write-Host ("  note: {0}" -f $note) -ForegroundColor DarkGray
+    } else {
+      Write-Host ("  note: group '{0}' does not occur in this table (has: {1})" -f $asked, ($tableGroups -join ', ')) -ForegroundColor Yellow
+    }
   }
 }
 foreach ($warning in $tableWarnings) {

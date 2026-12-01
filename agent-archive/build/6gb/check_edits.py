@@ -81,6 +81,31 @@ def check_against_target(name: str, table: list[dict]) -> None:
             )
 
 
+def check_toml(table: list[dict], root: pathlib.Path, groups: set[str]) -> list[str] | None:
+    """Parse every Cargo.toml the table edits.
+
+    tree-sitter checked the Rust files and nothing checked the TOML, so an edit
+    that inserted `lto` above the `lto` already in `[profile.release]` produced a
+    duplicate key that only the compiler saw. tomllib rejects duplicate keys, so
+    this is the check that belongs here.
+    """
+    try:
+        import tomllib
+    except ImportError:
+        return None
+    problems: list[str] = []
+    for name in sorted({e["file"] for e in table if e["group"] in groups and e["file"].endswith(".toml")}):
+        path = root / name
+        if not path.is_file():
+            problems.append(f"{name}: missing after patching")
+            continue
+        try:
+            tomllib.loads(path.read_text(encoding="utf-8"))
+        except Exception as exc:  # tomllib.TOMLDecodeError, plus duplicates
+            problems.append(f"{name}: {exc}")
+    return problems
+
+
 def check_wiring(table: list[dict], root: pathlib.Path, folder: pathlib.Path) -> list[str]:
     """The module a table ships must be declared, and every symbol it calls must exist.
 
@@ -238,6 +263,17 @@ def main() -> int:
         touched = sorted({e["file"] for e in table if e["group"] in groups}) + [
             f for f in copied if f.endswith(".rs")
         ]
+        toml_problems = check_toml(table, copy, groups)
+        if toml_problems is None:
+            print("  toml: skipped (python < 3.11, no tomllib)")
+        elif toml_problems:
+            print("the TOML the table edits does not parse:", file=sys.stderr)
+            for problem in toml_problems:
+                print(f"  {problem}", file=sys.stderr)
+            return 1
+        else:
+            print("  toml: every edited Cargo.toml parses, no duplicate keys")
+
         wiring = check_wiring(table, copy, folder)
         if wiring:
             print("the table does not wire what it ships:", file=sys.stderr)

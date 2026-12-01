@@ -46,7 +46,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $dir = 'agent-archive/harness/setup/nvidia-6gb'
 
-          # Pinned upstream commit, 17 edits, target 6 GB VRAM / 16 GB RAM.
+          # Pinned upstream commit, 16 edits, target 6 GB VRAM / 16 GB RAM.
           ./agent-archive/harness/build-6gb.ps1 -Target nvidia -Measured -Lto
           if ($LASTEXITCODE -ne 0) { throw "build-6gb.ps1 exited $LASTEXITCODE" }
 

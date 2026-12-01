@@ -126,13 +126,5 @@
     "find": "    (\"VICTORY_JOIN_PARTS\", \"8\"),",
     "replace": "    // Measured on an RTX 3050 4 GB / 16 GB laptop (ImTaneax/VIctory-RTX3050-4gb,\n    // bench/nightlog.md 06:40 and 06:55): joining 16 parts instead of 8 gave\n    // 6.4 -> 7.2 and 7.0 fps on the same walk; 32 gave 5.9, so 16 it is.\n    (\"VICTORY_JOIN_PARTS\", \"16\"),",
     "marker": "// Measured on an RTX 3050 4 GB / 16 GB laptop (ImTaneax/VIctory-RTX3050-4gb,"
-  },
-  {
-    "group": "lto",
-    "file": "Cargo.toml",
-    "why": "Optional: thin LTO and one codegen unit. Slower to build, faster to run.",
-    "find": "[profile.release]\ndebug = \"line-tables-only\"",
-    "replace": "[profile.release]\ndebug = \"line-tables-only\"\n# 6 GB edition (`-Lto`): one codegen unit and thin LTO, for frame time.\nlto = \"thin\"\ncodegen-units = 1",
-    "marker": "# 6 GB edition (`-Lto`): one codegen unit and thin LTO, for frame time."
   }
 ]
