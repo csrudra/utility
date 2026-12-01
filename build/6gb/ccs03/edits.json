@@ -1,0 +1,162 @@
+[
+  {
+    "group": "core",
+    "file": "crates/victory-core/src/lib.rs",
+    "why": "The compiled budget is a real module of victory-core, so every crate and `victory budget` read the same numbers.",
+    "find": "pub mod config;\n#[cfg(windows)]\npub mod fence_watch;",
+    "replace": "pub mod budget;\npub mod config;\n#[cfg(windows)]\npub mod fence_watch;",
+    "marker": "pub mod budget;"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/resource.rs",
+    "why": "The bindless texture cache is the largest VRAM consumer. Upstream it stops only at a share of the card's DXGI budget; in this edition it also stops at a fixed 3072 MB, so a 6 GB card cannot be filled to the point of a device reset no matter what the driver reports.",
+    "find": "    if let Some(limit) = limit {\n        return filled < limit;\n    }\n",
+    "replace": "    if let Some(limit) = limit {\n        return filled < limit;\n    }\n    // 6 GB edition: the build's own ceiling on texture copies, in force\n    // whatever the card's DXGI budget would allow (`victory_core::budget`).\n    if filled >= (victory_core::budget::TEXTURE_CEILING_MB << 20) {\n        return false;\n    }\n",
+    "marker": "// whatever the card's DXGI budget would allow (`victory_core::budget`)."
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/resource.rs",
+    "why": "On an 8 GiB-or-less card the texture share drops from 68 % (82 % with levels on demand) to 62 % (74 %), leaving the card's last third for render targets, buffer copies and the compositor.",
+    "find": "                if small_vram {\n                    if crate::tiles::wanted() { 82 } else { 68 }\n                } else {\n                    90\n                }",
+    "replace": "                if small_vram {\n                    if crate::tiles::wanted() {\n                        victory_core::budget::TEXTURE_ROOM_PERCENT_SMALL\n                            + victory_core::budget::TEXTURE_ROOM_PERCENT_LEVELS_EXTRA\n                    } else {\n                        victory_core::budget::TEXTURE_ROOM_PERCENT_SMALL\n                    }\n                } else {\n                    victory_core::budget::TEXTURE_ROOM_PERCENT_LARGE\n                }",
+    "marker": "+ victory_core::budget::TEXTURE_ROOM_PERCENT_LEVELS_EXTRA"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/resource.rs",
+    "why": "The room the texture queue leaves for render targets stays a compiled number of the edition rather than a literal in the source.",
+    "find": "                    if small_vram { 1024 << 20 } else { 3072 << 20 }",
+    "replace": "                    if small_vram {\n                        victory_core::budget::TARGETS_ROOM_MB_SMALL << 20\n                    } else {\n                        3072 << 20\n                    }",
+    "marker": "victory_core::budget::TARGETS_ROOM_MB_SMALL << 20"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/shadow.rs",
+    "why": "Title-buffer copies on the card: 768 MB instead of 1024 MB, which is the part of the working set the edition budgets for them.",
+    "find": "        (least, mb(\"VICTORY_CARD_BUFFERS_MB\", 1024))",
+    "replace": "        (least, mb(\"VICTORY_CARD_BUFFERS_MB\", victory_core::budget::CARD_BUFFERS_MB))",
+    "marker": "(least, mb(\"VICTORY_CARD_BUFFERS_MB\", victory_core::budget::CARD_BUFFERS_MB))"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/shadow.rs",
+    "why": "System RAM: snapshots of title buffers kept for later reads, 128 MB.",
+    "find": "std::env::var(\"VICTORY_KEEP_SNAPSHOTS_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(256) << 20",
+    "replace": "std::env::var(\"VICTORY_KEEP_SNAPSHOTS_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(victory_core::budget::KEEP_SNAPSHOTS_MB) << 20",
+    "marker": "std::env::var(\"VICTORY_KEEP_SNAPSHOTS_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(victory_core::budget::KEEP_SNAPSHOTS_MB) << 20"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/memory.rs",
+    "why": "Raw-address shaders keep 4 MiB copies of title memory for the rest of the run: 255 copies (1020 MB) instead of 1023 (4 GiB) is what a 16 GB machine can pay for.",
+    "find": "const COPIES: u32 = 1023;",
+    "replace": "const COPIES: u32 = victory_core::budget::TITLE_MEMORY_COPIES;",
+    "marker": "const COPIES: u32 = victory_core::budget::TITLE_MEMORY_COPIES;"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/draw.rs",
+    "why": "The texture staging ring of a frame: 96 MB instead of 192 MB of system memory in flight.",
+    "find": "std::env::var(\"VICTORY_TEXTURE_STAGE_MB\").ok().and_then(|v| v.trim().parse().ok()).unwrap_or(192)",
+    "replace": "std::env::var(\"VICTORY_TEXTURE_STAGE_MB\").ok().and_then(|v| v.trim().parse().ok()).unwrap_or(victory_core::budget::TEXTURE_STAGE_MB)",
+    "marker": "std::env::var(\"VICTORY_TEXTURE_STAGE_MB\").ok().and_then(|v| v.trim().parse().ok()).unwrap_or(victory_core::budget::TEXTURE_STAGE_MB)"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/draw.rs",
+    "why": "Textures one skin-bake draw may upload: 32 MB instead of 64 MB.",
+    "find": "std::env::var(\"VICTORY_BAKE_SOURCES_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(64)",
+    "replace": "std::env::var(\"VICTORY_BAKE_SOURCES_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(victory_core::budget::BAKE_SOURCES_MB)",
+    "marker": "std::env::var(\"VICTORY_BAKE_SOURCES_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(victory_core::budget::BAKE_SOURCES_MB)"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/queue2.rs",
+    "why": "Second-queue landing buffers: 48 MB instead of 96 MB.",
+    "find": "std::env::var(\"VICTORY_QUEUE2_LANDING_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(96) << 20",
+    "replace": "std::env::var(\"VICTORY_QUEUE2_LANDING_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(victory_core::budget::QUEUE2_LANDING_MB) << 20",
+    "marker": "std::env::var(\"VICTORY_QUEUE2_LANDING_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(victory_core::budget::QUEUE2_LANDING_MB) << 20"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/host.rs",
+    "why": "Bytes in flight in the card fetch ring: 32 MB instead of 64 MB.",
+    "find": "std::env::var(\"VICTORY_CARD_FETCH_INFLIGHT_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(64).max(1) << 20",
+    "replace": "std::env::var(\"VICTORY_CARD_FETCH_INFLIGHT_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(victory_core::budget::CARD_FETCH_INFLIGHT_MB).max(1) << 20",
+    "marker": "std::env::var(\"VICTORY_CARD_FETCH_INFLIGHT_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(victory_core::budget::CARD_FETCH_INFLIGHT_MB).max(1) << 20"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/inplace.rs",
+    "why": "Title pages locked into the PC's memory for raw-address shaders: 1 GiB instead of 4 GiB. These cannot be paged out, so on a 16 GB machine they are the difference between a stall and a working set.",
+    "find": "std::env::var(\"VICTORY_INPLACE_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(4096) << 20",
+    "replace": "std::env::var(\"VICTORY_INPLACE_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(victory_core::budget::INPLACE_MB) << 20",
+    "marker": "std::env::var(\"VICTORY_INPLACE_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(victory_core::budget::INPLACE_MB) << 20"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/shot.rs",
+    "why": "A capture frame's read-back memory: 256 MB instead of 1024 MB.",
+    "find": "let most = number(\"VICTORY_SHOT_MB\", 1024) << 20;",
+    "replace": "let most = number(\"VICTORY_SHOT_MB\", victory_core::budget::SHOT_MB) << 20;",
+    "marker": "let most = number(\"VICTORY_SHOT_MB\", victory_core::budget::SHOT_MB) << 20;"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/shot.rs",
+    "why": "The same limit on the per-frame share of that read-back memory.",
+    "find": ".min(number(\"VICTORY_SHOT_MB\", 1024))",
+    "replace": ".min(number(\"VICTORY_SHOT_MB\", victory_core::budget::SHOT_MB))",
+    "marker": ".min(number(\"VICTORY_SHOT_MB\", victory_core::budget::SHOT_MB))"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/texture.rs",
+    "why": "Staging buffers kept spare between uploads: 128 MB instead of 256 MB.",
+    "find": "std::env::var(\"VICTORY_STAGING_POOL_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).map_or(SPARE_MOST.0, |mb| mb << 20)",
+    "replace": "std::env::var(\"VICTORY_STAGING_POOL_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).map_or(victory_core::budget::STAGING_POOL_MB << 20, |mb| mb << 20)",
+    "marker": "std::env::var(\"VICTORY_STAGING_POOL_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).map_or(victory_core::budget::STAGING_POOL_MB << 20, |mb| mb << 20)"
+  },
+  {
+    "group": "core",
+    "file": "apps/victory/src/main.rs",
+    "why": "`victory budget` prints the compiled budget: the build script runs it on the executable it just produced, so a build that lost its patch is caught before it is installed.",
+    "find": "    /// Show the resolved configuration and check it.\n    Config,\n}",
+    "replace": "    /// Show the resolved configuration and check it.\n    Config,\n    /// Show the memory budget this build was compiled for. The 6 GB\n    /// edition changes defaults inside the source, so this is the proof\n    /// that the binary carries those numbers and not a set of flags.\n    Budget,\n}",
+    "marker": "/// edition changes defaults inside the source, so this is the proof"
+  },
+  {
+    "group": "core",
+    "file": "apps/victory/src/main.rs",
+    "why": "The command itself.",
+    "find": "        Command::Config => show_config(),\n    }\n}",
+    "replace": "        Command::Config => show_config(),\n        Command::Budget => {\n            victory_core::budget::print_summary();\n            Ok(())\n        }\n    }\n}",
+    "marker": "victory_core::budget::print_summary();"
+  },
+  {
+    "group": "levels",
+    "file": "crates/victory-gpu/src/tiles.rs",
+    "why": "Optional (`-LevelsOnDemand`): a texture whose level does not fit on a full card still gets its smallest levels, so it shows blurred instead of black.",
+    "find": "        std::env::var(\"VICTORY_TILES_SMALL_WHEN_FULL_MB\")\n            .ok()\n            .and_then(|v| v.trim().parse::<u64>().ok())\n            .map_or(0, |mb| mb.min(1024))",
+    "replace": "        std::env::var(\"VICTORY_TILES_SMALL_WHEN_FULL_MB\")\n            .ok()\n            .and_then(|v| v.trim().parse::<u64>().ok())\n            .map_or(\n                victory_core::budget::TILES_SMALL_WHEN_FULL_MB,\n                |mb| mb.min(1024),\n            )",
+    "marker": "victory_core::budget::TILES_SMALL_WHEN_FULL_MB,"
+  },
+  {
+    "group": "levels",
+    "file": "crates/victory-gpu/src/tiles.rs",
+    "why": "Optional (`-LevelsOnDemand`): levels are given memory on demand unless the run says `VICTORY_LEVELS_ON_DEMAND=0`, instead of only when it says 1.",
+    "find": "        if !std::env::var_os(\"VICTORY_LEVELS_ON_DEMAND\").is_some_and(|v| v == \"1\") {\n            return false;\n        }",
+    "replace": "        if std::env::var_os(\"VICTORY_LEVELS_ON_DEMAND\").is_some_and(|v| v == \"0\") {\n            return false;\n        }",
+    "marker": "if std::env::var_os(\"VICTORY_LEVELS_ON_DEMAND\").is_some_and(|v| v == \"0\") {"
+  },
+  {
+    "group": "lto",
+    "file": "Cargo.toml",
+    "why": "Optional (`-Lto`): thin LTO and one codegen unit. Slower to build, faster to run; nothing to do with memory.",
+    "find": "[profile.release]\ndebug = \"line-tables-only\"",
+    "replace": "[profile.release]\ndebug = \"line-tables-only\"\n# 6 GB edition (`-Lto`): one codegen unit and thin LTO. This layer is\n# CPU-bound, so the extra link time pays for itself in frame time.\nlto = \"thin\"\ncodegen-units = 1",
+    "marker": "# 6 GB edition (`-Lto`): one codegen unit and thin LTO. This layer is"
+  }
+]

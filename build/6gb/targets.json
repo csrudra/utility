@@ -1,0 +1,36 @@
+{
+  "default": "nvidia",
+  "note": "One record per upstream the 6 GB / 16 GB edition can be built from. `verified_commit` is the tree every anchor in <id>/edits.json was matched against exactly once; build-6gb.ps1 builds it unless -Ref says otherwise.",
+  "targets": [
+    {
+      "id": "nvidia",
+      "name": "VIctory-NVIDIA",
+      "engine": "nvidia",
+      "repo": "trustno1-coder/VIctory-NVIDIA",
+      "branch": "main",
+      "verified_commit": "5fabb46eaf6ed8771321787f8871051abde69b9b",
+      "verified_at": "2026-12-01",
+      "why": "The build the PortWatch lab ranks highest for NVIDIA (58.8% overall, 580 testers, 12.6 fps median) and the only one with an explicit memory-separation model: a VRAM budget every other card line is a share of, plus eviction sweeps. Capping the budget is one decision, not four.",
+      "workdir": "setup/nvidia-6gb",
+      "exe": "setup/nvidia-6gb/victory.exe",
+      "build_args": ["build", "--release", "-p", "victory"],
+      "verify_args": ["budget"],
+      "launch": "play"
+    },
+    {
+      "id": "ccs03",
+      "name": "CCS03",
+      "engine": "ccs03",
+      "repo": "JozefDeTremmerie/CCS03",
+      "branch": "ccs03",
+      "verified_commit": "a00b2f79bf3f20abc4aec3de1f957c82fc0bd4cf",
+      "verified_at": "2026-12-01",
+      "why": "The launcher's original default and the fork whose source documents its small-VRAM heuristics (68% texture share, 1 GiB floors). Kept as the second target; it has no residency eviction, so its ceiling is a refusal line.",
+      "workdir": "setup/ccs03-6gb",
+      "exe": "setup/ccs03-6gb/victory.exe",
+      "build_args": ["build", "--release", "-p", "victory"],
+      "verify_args": ["budget"],
+      "launch": "run"
+    }
+  ]
+}

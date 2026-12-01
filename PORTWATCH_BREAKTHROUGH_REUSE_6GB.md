@@ -1,4 +1,20 @@
-# Historical PortWatch research notes — no 6 GB / 16 GB plan
+# Historical PortWatch research notes — and the build-level plan
+
+**Update 2026-12-01:** the note below said a 6 GB / 16 GB plan could not be given
+from this repository, because this repository had no renderer source. That is
+still true of *recipes assembled from other people's reported numbers* — but it is
+no longer true of the build. [`PORTWATCH_BUILD_6GB.md`](PORTWATCH_BUILD_6GB.md)
+and [`build/6gb/`](build/6gb/README.md) now change the VIctory source itself: the
+memory budget is compiled in, a hard texture ceiling applies, the launcher stops
+exporting the switches it used to invent, and `victory budget` prints what the
+binary was built for. What remains unmeasured is the effect on *your* frame rate;
+nothing below about hardware purchases, pagefiles or FPS forecasts should be
+revived.
+
+---
+
+# Historical notes — why the old plan was withdrawn
+
 
 **Status:** rewritten 2026-11-27 UTC. This file previously presented a composite “survival plan” for an RTX 3060 6 GB / 16 GB laptop. That plan is withdrawn: it combined author-reported results from unrelated forks, commits, machines, scenes, drivers, and settings, then turned them into unsupported predictions and hardware/system recommendations. **Do not use the old recipes, FPS targets, pagefile advice, or “mandatory/recommended” labels as instructions.**
 

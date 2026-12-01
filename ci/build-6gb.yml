@@ -1,0 +1,146 @@
+name: 6 GB edition
+
+# Builds the 6 GB / 16 GB edition on a Windows runner and uploads the binary.
+#
+# Why here and not on a laptop: the patch table edits a fork's Rust source, and
+# only a real `cargo build` on Windows proves it compiles. This job runs our own
+# harness/build-6gb.ps1 unchanged - the same script a user runs - so a green run
+# is also a test of the scripts.
+#
+# Triggers:
+#   - dispatch: pick the target (nvidia = default), the measured group, LTO
+#   - push to any branch touching build/6gb or harness: proves the table still
+#     applies and the tree still compiles
+#   - a tag v*: also attaches the binary to a release
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which fork to build
+        type: choice
+        options: [nvidia, ccs03]
+        default: nvidia
+      measured:
+        description: Compile in the measured group (JOIN_PARTS 16)
+        type: boolean
+        default: true
+      lto:
+        description: Thin LTO and one codegen unit (slower build, faster run)
+        type: boolean
+        default: false
+  push:
+    branches: ['**']
+    tags: ['v*']
+    paths:
+      - 'build/6gb/**'
+      - 'harness/**'
+      - '.github/workflows/build-6gb.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: 6gb-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Fast guard: do the anchors still match the pinned upstreams, and is the
+  # result idempotent and syntactically valid? Runs in a minute, before the
+  # 20-60 minute Windows build.
+  tables:
+    name: patch tables apply
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: nvidia
+            repo: trustno1-coder/VIctory-NVIDIA
+            sha: 5fabb46eaf6ed8771321787f8871051abde69b9b
+          - target: ccs03
+            repo: JozefDeTremmerie/CCS03
+            sha: a00b2f79bf3f20abc4aec3de1f957c82fc0bd4cf
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch ${{ matrix.repo }} at ${{ matrix.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/upstream"
+          curl -sSL -o "$RUNNER_TEMP/upstream.zip" \
+            "https://codeload.github.com/${{ matrix.repo }}/zip/${{ matrix.sha }}"
+          unzip -q "$RUNNER_TEMP/upstream.zip" -d "$RUNNER_TEMP/upstream"
+          echo "TREE=$(find "$RUNNER_TEMP/upstream" -maxdepth 1 -mindepth 1 -type d | head -1)" >> "$GITHUB_ENV"
+      - name: Check the table
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          . "$RUNNER_TEMP/venv/bin/activate"
+          pip install --quiet tree_sitter tree_sitter_rust
+          python3 build/6gb/check_edits.py --target ${{ matrix.target }} --source "$TREE" --groups core,measured,levels,lto
+
+  build:
+    name: build (${{ inputs.target || 'nvidia' }})
+    needs: tables
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build the edition with the harness script
+        env:
+          TARGET: ${{ inputs.target || 'nvidia' }}
+          MEASURED: ${{ inputs.measured }}
+          LTO: ${{ inputs.lto }}
+        run: |
+          $params = @{ Target = $env:TARGET }
+          # workflow_dispatch booleans arrive as 'true'/'false'; a push arrives empty.
+          if ($env:MEASURED -ne 'false') { $params.Measured = $true }
+          if ($env:LTO -eq 'true')       { $params.Lto = $true }
+          ./harness/build-6gb.ps1 @params
+          if ($LASTEXITCODE -ne 0) { throw "build-6gb.ps1 failed with $LASTEXITCODE" }
+
+      - name: Show what was built
+        run: |
+          foreach ($dir in Get-ChildItem harness/setup -Directory -ErrorAction SilentlyContinue) {
+            $exe = Join-Path $dir.FullName 'victory.exe'
+            if (-not (Test-Path $exe)) { continue }
+            "### $($dir.Name)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            (& $exe budget) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            "``````" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            Get-Content (Join-Path $dir.FullName '6GB-EDITION.txt') |
+              Where-Object { $_ -notmatch '^\s{2}' } |
+              ForEach-Object { "- ``$_``" } |
+              Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          }
+
+      - name: Upload the executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: victory-6gb-${{ inputs.target || 'nvidia' }}-${{ github.run_number }}
+          # The binary, the proof of what it was built from, and the budget it printed.
+          path: |
+            harness/setup/*/victory.exe
+            harness/setup/*/6GB-EDITION.txt
+            harness/setup/*/budget.txt
+            harness/setup/*/logs/*.log
+          if-no-files-found: error
+          retention-days: 30
+
+      # A tag builds a release: v2026.12.01 becomes a downloadable victory.exe.
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = $env:GITHUB_REF -replace '^refs/tags/', ''
+          $dir = Get-ChildItem harness/setup -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'victory.exe') } | Select-Object -First 1
+          $exe = Join-Path $dir.FullName 'victory.exe'
+          if (-not (gh release view $tag 2>$null)) {
+            gh release create $tag --title "6 GB / 16 GB edition $tag" --notes "Built from source by the 6 GB edition workflow. See PORTWATCH_BUILD_6GB.md for what is compiled in; 6GB-EDITION.txt records the upstream commit and every patched file's hash."
+          }
+          gh release upload $tag $exe (Join-Path $dir.FullName '6GB-EDITION.txt') (Join-Path $dir.FullName 'budget.txt') --clobber

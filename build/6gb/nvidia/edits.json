@@ -1,0 +1,130 @@
+[
+  {
+    "group": "core",
+    "file": "crates/victory-core/src/lib.rs",
+    "why": "The compiled budget is a module of victory-core, so the GPU crate and `victory budget` read the same numbers.",
+    "find": "//! * [`config`]: where the user's files live (never inside the repository).\n",
+    "replace": "//! * [`budget`]: the memory the 6 GB / 16 GB edition is compiled for.\n//! * [`config`]: where the user's files live (never inside the repository).\n",
+    "marker": "//! * [`budget`]: the memory the 6 GB / 16 GB edition is compiled for."
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/Cargo.toml",
+    "why": "victory-gpu does not depend on victory-core upstream; the budget module lives there so one constant serves the GPU crate and `victory budget`.",
+    "find": "tempfile.workspace = true\nvictory-formats.workspace = true",
+    "replace": "tempfile.workspace = true\n# The 6 GB edition's compiled memory budget (victory_core::budget).\nvictory-core.workspace = true\nvictory-formats.workspace = true",
+    "marker": "# The 6 GB edition's compiled memory budget (victory_core::budget)."
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/host.rs",
+    "why": "Keeps the function's own documentation true after the default changed.",
+    "find": "/// gives (`VICTORY_VRAM_BUDGET_MB=<n>`, 2048 at least; not given: the system's budget). The",
+    "replace": "/// gives (`VICTORY_VRAM_BUDGET_MB=<n>`, 2048 at least; not given: this build's own 5120 MB,\n/// the 6 GB edition). The",
+    "marker": "/// gives (`VICTORY_VRAM_BUDGET_MB=<n>`, 2048 at least; not given: this build's own 5120 MB,"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/host.rs",
+    "why": "The single most important 6 GB change: this fork sizes its whole separation model from the card's DXGI budget, so capping the budget at 5 GiB caps the texture queue line, the card buffer copies and the targets' room at once.",
+    "find": "        let mb = std::env::var(\"VICTORY_VRAM_BUDGET_MB\").ok()?.trim().parse::<u64>().ok()?;\n        let mb = mb.max(2048);\n        tracing::info!(mb, \"the card's memory: no more than this is taken as the budget (VICTORY_VRAM_BUDGET_MB)\");\n        Some(mb << 20)",
+    "replace": "        // 6 GB edition: the build's own budget when the run does not name one.\n        // The texture line, the card copies of title buffers and the room kept\n        // for render targets are all shares of this one number.\n        let asked = std::env::var(\"VICTORY_VRAM_BUDGET_MB\").ok();\n        let mb = asked\n            .as_deref()\n            .and_then(|v| v.trim().parse::<u64>().ok())\n            .unwrap_or(victory_core::budget::VRAM_BUDGET_MB)\n            .max(2048);\n        tracing::info!(\n            mb,\n            from_env = asked.is_some(),\n            \"the card's memory: no more than this is taken as the budget (VICTORY_VRAM_BUDGET_MB; the 6 GB edition's own is 5120)\"\n        );\n        Some(mb << 20)",
+    "marker": "\"the card's memory: no more than this is taken as the budget (VICTORY_VRAM_BUDGET_MB; the 6 GB edition's own is 5120)\""
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/resource.rs",
+    "why": "The card bytes the texture sweep leaves free for the driver's command lists: 640 MB instead of 512 MB, because the budget is 5 GiB now.",
+    "find": "        std::env::var(\"VICTORY_TEXTURE_KEEP_FREE_MB\")\n            .ok()\n            .and_then(|v| v.trim().parse::<u64>().ok())\n            .map_or(512 << 20, |mb| mb.min(8192) << 20)",
+    "replace": "        std::env::var(\"VICTORY_TEXTURE_KEEP_FREE_MB\")\n            .ok()\n            .and_then(|v| v.trim().parse::<u64>().ok())\n            .map_or(\n                victory_core::budget::TEXTURE_KEEP_FREE_MB << 20,\n                |mb| mb.min(8192) << 20,\n            )",
+    "marker": "victory_core::budget::TEXTURE_KEEP_FREE_MB << 20,"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/shadow.rs",
+    "why": "Ray-tracing arenas of title memory by address may hold 3 GiB on the card instead of 4 GiB.",
+    "find": "        mb.unwrap_or(4096) << 20",
+    "replace": "        mb.unwrap_or(victory_core::budget::ARENA_CARD_MB) << 20",
+    "marker": "mb.unwrap_or(victory_core::budget::ARENA_CARD_MB) << 20"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/inplace.rs",
+    "why": "Title memory placed in place locks pages into the PC's memory, which cannot be paged out: 1 GiB, not 4, on a 16 GB machine.",
+    "find": "std::env::var(\"VICTORY_INPLACE_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(4096) << 20",
+    "replace": "std::env::var(\"VICTORY_INPLACE_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(victory_core::budget::INPLACE_MB) << 20",
+    "marker": "std::env::var(\"VICTORY_INPLACE_MB\").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(victory_core::budget::INPLACE_MB) << 20"
+  },
+  {
+    "group": "core",
+    "file": "apps/victory/src/play.rs",
+    "why": "The fork's built-in `victory play` preset is part of the binary; the texture soft budget it carries is lowered for a 5 GiB budget.",
+    "find": "    (\"VICTORY_TEXTURE_SOFT_MB\", \"3000\"),",
+    "replace": "    // 6 GB edition: 2560 instead of 3000, so idle copies go before the\n    // separation model's own line on a 5 GiB budget (`victory_core::budget`).\n    (\"VICTORY_TEXTURE_SOFT_MB\", \"2560\"),",
+    "marker": "// separation model's own line on a 5 GiB budget (`victory_core::budget`)."
+  },
+  {
+    "group": "core",
+    "file": "apps/victory/src/play.rs",
+    "why": "A 6 GB card renders the scene at 1080p and lets the title upscale to 1440p unless F1 says otherwise.",
+    "find": "    #[arg(long, default_value = \"1440\", value_parser = RESOLUTIONS)]",
+    "replace": "    // 6 GB edition: the scene at 1920x1080, upscaled to 2560x1440, instead of\n    // a 1440p scene. The F1 menu still changes it for a run.\n    #[arg(long, default_value = \"1080to1440\", value_parser = RESOLUTIONS)]",
+    "marker": "// 6 GB edition: the scene at 1920x1080, upscaled to 2560x1440, instead of"
+  },
+  {
+    "group": "core",
+    "file": "apps/victory/src/main.rs",
+    "why": "`victory budget` prints the compiled budget; the build script runs it on the executable it produced and refuses one that does not answer.",
+    "find": "    /// Show the resolved configuration and check it.\n    Config,\n",
+    "replace": "    /// Show the resolved configuration and check it.\n    Config,\n    /// Show the memory budget this build was compiled for. The 6 GB\n    /// edition changes defaults inside the source, so this is the proof\n    /// that the binary carries those numbers and not a set of switches.\n    Budget,\n",
+    "marker": "/// edition changes defaults inside the source, so this is the proof"
+  },
+  {
+    "group": "core",
+    "file": "apps/victory/src/main.rs",
+    "why": "The command itself.",
+    "find": "        Command::Config => show_config(),\n",
+    "replace": "        Command::Config => show_config(),\n        Command::Budget => {\n            victory_core::budget::print_summary();\n            Ok(())\n        }\n",
+    "marker": "victory_core::budget::print_summary();"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/resource.rs",
+    "why": "Keeps the reserve's own documentation true after the default changed.",
+    "find": "/// (`VICTORY_TEXTURE_KEEP_FREE_MB`, default 512; 0: no such reserve, as",
+    "replace": "/// (`VICTORY_TEXTURE_KEEP_FREE_MB`, default 640 in the 6 GB edition, 512 upstream;\n/// 0: no such reserve, as",
+    "marker": "/// (`VICTORY_TEXTURE_KEEP_FREE_MB`, default 640 in the 6 GB edition, 512 upstream;"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/shadow.rs",
+    "why": "Keeps the arena cap's documentation true after the default changed.",
+    "find": "/// The most [`ARENA_CARD_BYTES`] may come to: 4 GiB unless `VICTORY_MEMORY_CARD_MB` says otherwise.",
+    "replace": "/// The most [`ARENA_CARD_BYTES`] may come to: 3 GiB in the 6 GB edition (4 GiB upstream)\n/// unless `VICTORY_MEMORY_CARD_MB` says otherwise.",
+    "marker": "/// The most [`ARENA_CARD_BYTES`] may come to: 3 GiB in the 6 GB edition (4 GiB upstream)"
+  },
+  {
+    "group": "core",
+    "file": "crates/victory-gpu/src/inplace.rs",
+    "why": "Keeps the in-place cap's documentation true after the default changed.",
+    "find": "/// (`VICTORY_INPLACE_MB`, 4096): opening locks the pages into the PC's",
+    "replace": "/// (`VICTORY_INPLACE_MB`, 1024 in the 6 GB edition, 4096 upstream): opening locks\n/// the pages into the PC's",
+    "marker": "/// (`VICTORY_INPLACE_MB`, 1024 in the 6 GB edition, 4096 upstream): opening locks"
+  },
+  {
+    "group": "measured",
+    "file": "apps/victory/src/play.rs",
+    "why": "Joining more of a frame's parts into one submission cuts the title's polling for them; the only join value measured on this machine class.",
+    "find": "    (\"VICTORY_JOIN_PARTS\", \"8\"),",
+    "replace": "    // Measured on an RTX 3050 4 GB / 16 GB laptop (ImTaneax/VIctory-RTX3050-4gb,\n    // bench/nightlog.md 06:40 and 06:55): joining 16 parts instead of 8 gave\n    // 6.4 -> 7.2 and 7.0 fps on the same walk; 32 gave 5.9, so 16 it is.\n    (\"VICTORY_JOIN_PARTS\", \"16\"),",
+    "marker": "// Measured on an RTX 3050 4 GB / 16 GB laptop (ImTaneax/VIctory-RTX3050-4gb,"
+  },
+  {
+    "group": "lto",
+    "file": "Cargo.toml",
+    "why": "Optional: thin LTO and one codegen unit. Slower to build, faster to run.",
+    "find": "[profile.release]\ndebug = \"line-tables-only\"",
+    "replace": "[profile.release]\ndebug = \"line-tables-only\"\n# 6 GB edition (`-Lto`): one codegen unit and thin LTO, for frame time.\nlto = \"thin\"\ncodegen-units = 1",
+    "marker": "# 6 GB edition (`-Lto`): one codegen unit and thin LTO, for frame time."
+  }
+]
