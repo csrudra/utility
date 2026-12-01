@@ -9,6 +9,14 @@
   },
   {
     "group": "core",
+    "file": "crates/victory-core/src/lib.rs",
+    "why": "Without this line the crate has no budget module: budget.rs lands in the tree as an orphan file, and the Budget command this table adds to apps/victory/src/main.rs calls victory_core::budget::print_summary, so the workspace does not compile. The other lib.rs edit only documents the module.",
+    "find": "pub mod config;\npub mod logging;\n",
+    "replace": "pub mod budget;\npub mod config;\npub mod logging;\n",
+    "marker": "pub mod budget;"
+  },
+  {
+    "group": "core",
     "file": "crates/victory-gpu/Cargo.toml",
     "why": "victory-gpu does not depend on victory-core upstream; the budget module lives there so one constant serves the GPU crate and `victory budget`.",
     "find": "tempfile.workspace = true\nvictory-formats.workspace = true",

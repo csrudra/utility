@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import pathlib
 import shutil
 import sys
@@ -78,6 +79,49 @@ def check_against_target(name: str, table: list[dict]) -> None:
                 f"edits.json for {name} uses groups this target does not: {', '.join(stray)} "
                 f"(allowed: {', '.join(sorted(allowed))}) - another target's table?"
             )
+
+
+def check_wiring(table: list[dict], root: pathlib.Path, folder: pathlib.Path) -> list[str]:
+    """The module a table ships must be declared, and every symbol it calls must exist.
+
+    A table can apply perfectly and still describe an edition that does nothing:
+    budget.rs can be copied into the tree while lib.rs never declares it, so the
+    crate has no `victory_core::budget` and the `Budget` command the table adds to
+    main.rs cannot compile. Anchors, idempotence and syntax all pass in that state.
+    """
+    problems: list[str] = []
+    new_root = folder / "new-files"
+    for shipped in sorted(new_root.rglob("*.rs")) if new_root.is_dir() else []:
+        rel = shipped.relative_to(new_root)
+        target = root / rel
+        if not target.is_file():
+            problems.append(f"{rel.as_posix()} was not copied into the tree")
+            continue
+        # a module file is only a module if its parent declares it
+        if rel.parent.as_posix() == "crates/victory-core/src":
+            lib = root / "crates/victory-core/src/lib.rs"
+            declaration = f"pub mod {rel.stem};"
+            if not lib.is_file() or declaration not in lib.read_text(encoding="utf-8"):
+                problems.append(
+                    f"{rel.as_posix()} is shipped but {declaration!r} is not in "
+                    f"crates/victory-core/src/lib.rs - the crate cannot see the module"
+                )
+        # every `budget::symbol` the tree calls must be defined in the module
+        defined = set(
+            re.findall(r"pub (?:fn|const|struct|enum|static) (\w+)", target.read_text(encoding="utf-8"))
+        )
+        for source in root.rglob("*.rs"):
+            if "target" in source.parts:
+                continue
+            for used in re.findall(
+                rf"victory_core::{re.escape(rel.stem)}::(\w+)", source.read_text(encoding="utf-8")
+            ):
+                if used not in defined:
+                    problems.append(
+                        f"{source.relative_to(root).as_posix()} calls "
+                        f"victory_core::{rel.stem}::{used}, which {rel.as_posix()} does not define"
+                    )
+    return problems
 
 
 def apply(table: list[dict], root: pathlib.Path, groups: set[str], write: bool) -> dict:
@@ -194,6 +238,15 @@ def main() -> int:
         touched = sorted({e["file"] for e in table if e["group"] in groups}) + [
             f for f in copied if f.endswith(".rs")
         ]
+        wiring = check_wiring(table, copy, folder)
+        if wiring:
+            print("the table does not wire what it ships:", file=sys.stderr)
+            for problem in wiring:
+                print(f"  {problem}", file=sys.stderr)
+            return 1
+        else:
+            print(f"  wiring: {len(list((folder / 'new-files').rglob('*.rs'))) } new module(s) declared and reachable")
+
         problems = rust_syntax(touched, copy)
         if problems is None:
             print("  syntax: skipped (install tree_sitter + tree_sitter_rust to check)")

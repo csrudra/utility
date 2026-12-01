@@ -74,7 +74,7 @@ if ($Lto) { $groups += 'lto' }
 # Read as UTF-8 explicitly: Windows PowerShell 5.1's Get-Content -Raw would
 # decode a UTF-8 file without a BOM as ANSI and mangle the anchors.
 $tableText = [System.IO.File]::ReadAllText($EditsPath, [System.Text.Encoding]::UTF8)
-$tableHash = (Get-FileHash -Path $EditsPath -Algorithm SHA256).Hash
+$tableHash = Get-TextSha256 $EditsPath
 
 # A table is a JSON array of edit objects. Anything else - one object, an older
 # layout with an 'edits' property, a truncated file - is not "one edit": it is
@@ -152,6 +152,15 @@ if ($targetSpec) {
   }
 }
 
+function Get-TextSha256([string]$path) {
+  # A table's identity must not depend on the checkout's line endings: a Windows
+  # git checkout of an LF file has a different raw SHA-256 for identical content.
+  # Hash the text with CRLF normalised to LF, so it matches build\6gb\targets.json.
+  $text = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8).Replace("`r`n", "`n")
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try { $bytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($text)) } finally { $sha.Dispose() }
+  return ([System.BitConverter]::ToString($bytes)).Replace('-', '')
+}
 function Read-Utf8([string]$path) {
   return [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
 }
@@ -169,7 +178,7 @@ Write-Host ''
 Write-Host "6 GB edition patches -> $Source" -ForegroundColor Cyan
 Write-Host "  target: $Target" -ForegroundColor DarkGray
 Write-Host "  table: $EditsPath" -ForegroundColor DarkGray
-Write-Host "         $tableCount entries, sha256 $tableHash" -ForegroundColor DarkGray
+Write-Host "         $tableCount entries, sha256(lf) $tableHash" -ForegroundColor DarkGray
 Write-Host "  groups: $($groups -join ', ')" -ForegroundColor DarkGray
 
 if ($tableProblems.Count -gt 0) {

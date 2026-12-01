@@ -23,13 +23,13 @@
         "budget"
       ],
       "launch": "play",
-      "expected_entries": 16,
+      "expected_entries": 17,
       "allowed_groups": [
         "core",
         "lto",
         "measured"
       ],
-      "table_sha256": "7b0cb90f3f8659bb90193b9eeb37c61b436cb8b37249f870d86cd17546894608",
+      "table_sha256": "479a3869a76aed29a886dd1ac2403ca5c30d8588e0893930c81487aaf8214490",
       "table_verified_at": "2026-12-01"
     },
     {

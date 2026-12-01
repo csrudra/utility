@@ -47,7 +47,7 @@ So this edition puts the numbers in the **code**:
 - `victory budget` prints the table, so a build that lost its patch is caught
   before it is installed.
 
-`build/6gb/<target>/edits.json` is the patch table (16 edits for VIctory-NVIDIA,
+`build/6gb/<target>/edits.json` is the patch table (17 edits for VIctory-NVIDIA,
 20 for CCS03, each with an exact anchor, a reason, and a marker),
 `harness/patch-6gb.ps1` applies one and `harness/build-6gb.ps1` downloads,
 patches, builds and verifies. `build/6gb/targets.json` names the upstreams.
@@ -184,7 +184,7 @@ Step 1 of 2: build-6gb.ps1 -Target nvidia -Measured -Lto -Check   ~1 minute
 Step 2 of 2: build-6gb.ps1 -Target nvidia -Measured -Lto -Install  20-60 min
 ```
 
-The log names the table it read before it names the source — `Table : 16 entries,
+The log names the table it read before it names the source — `Table : 17 entries,
 sha256 …` — because when a build fails, "which table did it read?" is the first
 question and it should be answerable from the log rather than by arithmetic on
 the last three lines.
@@ -200,7 +200,7 @@ and defaults all of them to yes (measured, LTO, and "build it now" is `n`); the
    `nvidia` → `5fabb46e`, `ccs03` → `a00b2f79`, both 2026-12-01). `-Ref main`
    tries the current branch tip instead, and if an anchor has moved the build
    stops;
-2. applies `build/6gb/<target>/edits.json` (16 edits for NVIDIA — 14 `core`, 1
+2. applies `build/6gb/<target>/edits.json` (17 edits for NVIDIA — 15 `core`, 1
    `measured`, 1 `lto`; 20 for CCS03 — 17 `core`, 2 `levels`, 1 `lto`).
    An anchor that does not match exactly once is a **failure**: no guessing, no
    partial patch;
@@ -212,35 +212,40 @@ and defaults all of them to yes (measured, LTO, and "build it now" is `n`); the
    `6GB-EDITION.txt` (target, upstream commit, patch-table SHA-256, every source
    file's SHA-256, the budget).
 
-### If the log says `1 applied, 0 already in place, 1 skipped by group`
+### Two failures that were mine, and what they taught the code
 
-That is the patcher reporting that the table it read had **one** entry it did not
-recognise, not sixteen it applied. It used to print an `OK:` line for that and
-leave the caller to work out why nothing was built; now the table is validated
-before anything is touched and the run stops with:
+**`1 applied, 0 already in place, 1 skipped by group`, out of a 16-edit table.**
+The patcher was reading the right file and counting it wrong. Windows PowerShell
+5.1's `ConvertFrom-Json` writes a JSON array to the pipeline as a **single**
+object, so `@( <text> | ConvertFrom-Json )` produced a one-element list whose only
+element was the whole array: `$e.group` enumerated it, `-notcontains` failed, and
+the one "entry" was skipped. The count is now taken after assignment, not after
+the pipeline, and the counters must add up to the table's entry count or the run
+exits `3`. (I blamed the user's file for this. It was never wrong.)
+
+**`16 edits applied` … then `lib.rs declares it: False`.** The table copied
+`budget.rs` into the tree and never declared `pub mod budget;`, so
+`main.rs`'s `victory_core::budget::print_summary()` could not compile: the edition
+had no module to speak from. That is now the **17th** edit, and two checks exist
+so it cannot recur:
+
+- `check_edits.py` verifies *wiring*: a shipped module must be declared by its
+  parent, and every `victory_core::budget::X` the tree calls must be defined;
+- `targets.json` records `expected_entries`, `allowed_groups` and `table_sha256`
+  (hashed with CRLF normalised, so a Windows checkout is not "different"), and
+  `patch-6gb.ps1` refuses a table that disagrees. A table that is simply not the
+  shipped one now says so:
 
 ```
 FAILED: the patch table is not usable, so no source file was touched.
   entries: 1
-  - it is one object with an 'edits' property, not a JSON array - older layout, stale
-```
-
-The cause is a `build\6gb\<target>\edits.json` that is not the shipped one — stale,
-half-copied, or another target's. `targets.json` now records what each table must
-be (`expected_entries`, `allowed_groups`, `table_sha256`), so the guard names the
-disagreement instead of leaving arithmetic:
-
-```
-FAILED: the patch table is not usable, so no source file was touched.
-  entries: 1
-  - it has 1 entries, but target 'nvidia' expects 16
-  - it contains group 'levels', which target 'nvidia' does not use
+  - it has 1 entries, but target 'nvidia' expects 17
 FIX: double-click REPAIR-TABLES.bat in the repository root.
 ```
 
-`REPAIR-TABLES.bat` restores `build\6gb` with `git checkout` in a checkout, or by
+`REPAIR-TABLES.bat` restores `build\6gb` with `git restore` in a checkout, or by
 downloading the file from `raw.githubusercontent.com` in a ZIP copy, then verifies
-the count and group set and offers to build. Two rules follow from it:
+the count and SHA-256 and offers to build. Two rules follow from the failures:
 
 - a tree left by a failed run is **replaced**, not patched again — `budget.rs`
   present without `pub mod budget;` in `lib.rs` means the previous run died
@@ -396,7 +401,7 @@ launcher's behavioural switches; it simply gets no memory numbers from it.
 | File | Role |
 |---|---|
 | `build/6gb/targets.json` | the targets: repo, branch, verified commit, workdir, exe, cargo arguments, verification, engine |
-| `build/6gb/nvidia/edits.json` | the VIctory-NVIDIA table: 16 edits (14 `core`, 1 `measured`, 1 `lto`), each with anchor, replacement, reason, marker |
+| `build/6gb/nvidia/edits.json` | the VIctory-NVIDIA table: 17 edits (15 `core`, 1 `measured`, 1 `lto`), each with anchor, replacement, reason, marker |
 | `build/6gb/nvidia/new-files/crates/victory-core/src/budget.rs` | the compiled budget, its compile-time checks, `victory budget` output |
 | `build/6gb/ccs03/edits.json`, `build/6gb/ccs03/new-files/` | the same for CCS03 (20 edits) |
 | `build/6gb/check_edits.py` | maintainer check: anchors, idempotency, optional Rust parse (`--target`) |
