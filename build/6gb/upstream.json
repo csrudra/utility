@@ -1,8 +1,0 @@
-{
-  "repo": "JozefDeTremmerie/CCS03",
-  "branch": "ccs03",
-  "verified_commit": "a00b2f79bf3f20abc4aec3de1f957c82fc0bd4cf",
-  "verified_at": "2026-12-01",
-  "edits": 20,
-  "note": "Every anchor in edits.json was matched exactly once against this tree, and the patch applied twice without duplicating anything. build-6gb.ps1 defaults to this commit so the first build works; pass -Ref ccs03 for the branch tip, and re-verify edits.json if it has moved."
-}

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Applies the 6 GB / 16 GB edition edits to a VIctory (CCS03) source tree.
+  Applies the 6 GB / 16 GB edition edits to a fork's source tree.
 
 .DESCRIPTION
   The memory limits this launcher used to pass as environment variables are not
@@ -8,15 +8,20 @@
   value (for example VICTORY_TEXTURE_BUDGET_MB=768 from an older profile) starves
   the texture cache no matter what the card can hold.
 
-  This script edits the source instead. Every edit in build\6gb\edits.json has an
-  exact anchor (a snippet that must occur exactly once), the reason it exists,
-  and a marker that says the edit is already in place. A file that does not match
-  is reported as a failure and the script exits non-zero: it never guesses.
+  This script edits the source instead. Every edit in
+  build\6gb\<target>\edits.json has an exact anchor (a snippet that must occur
+  exactly once), the reason it exists, and a marker that says the edit is
+  already in place. A file that does not match is reported as a failure and the
+  script exits non-zero: it never guesses.
 
   Nothing is downloaded here; build-6gb.ps1 fetches the source and calls this.
 
 .PARAMETER Source
-  Root of an extracted CCS03 source tree (the folder holding Cargo.toml).
+  Root of an extracted source tree (the folder holding Cargo.toml).
+
+.PARAMETER Target
+  Which patch table: `nvidia` (VIctory-NVIDIA, the default) or `ccs03`. See
+  build\6gb\targets.json.
 
 .PARAMETER LevelsOnDemand
   Also apply the experimental "levels given memory on demand" group.
@@ -28,11 +33,15 @@
   Report what would be done (and whether every edit matches) without writing.
 
 .EXAMPLE
-  .\patch-6gb.ps1 -Source setup\ccs03-6gb\src -Check
+  .\patch-6gb.ps1 -Source setup\nvidia-6gb\src -Check
+
+.EXAMPLE
+  .\patch-6gb.ps1 -Source setup\ccs03-6gb\src -Target ccs03 -Check
 #>
 [CmdletBinding()]
 param(
   [Parameter(Mandatory = $true)][string]$Source,
+  [string]$Target = 'nvidia',
   [string]$EditsPath,
   [string]$NewFiles,
   [switch]$LevelsOnDemand,
@@ -42,8 +51,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-if (-not $EditsPath) { $EditsPath = Join-Path $repoRoot 'build\6gb\edits.json' }
-if (-not $NewFiles) { $NewFiles = Join-Path $repoRoot 'build\6gb\new-files' }
+$targetDir = Join-Path $repoRoot ('build\6gb\' + $Target)
+if (-not $EditsPath) { $EditsPath = Join-Path $targetDir 'edits.json' }
+if (-not $NewFiles) { $NewFiles = Join-Path $targetDir 'new-files' }
 
 if (-not (Test-Path (Join-Path $Source 'Cargo.toml'))) {
   throw "Not a VIctory source tree (no Cargo.toml): $Source"
@@ -74,6 +84,7 @@ function First-Line([string]$text) {
 
 Write-Host ''
 Write-Host "6 GB edition patches -> $Source" -ForegroundColor Cyan
+Write-Host "  target: $Target" -ForegroundColor DarkGray
 Write-Host "  table: $EditsPath" -ForegroundColor DarkGray
 Write-Host "  groups: $($groups -join ', ')" -ForegroundColor DarkGray
 if ($Check) { Write-Host '  CHECK ONLY - nothing is written' -ForegroundColor Yellow }
@@ -170,7 +181,7 @@ if ($failed.Count -gt 0) {
   Write-Host ''
   Write-Host '  The source is a different revision than the patch table was written for.'
   Write-Host '  Nothing was guessed and no partial edit was applied to those files.'
-  Write-Host '  Re-check build\6gb\edits.json against the new source before building.'
+  Write-Host ('  Re-check build\6gb\' + $Target + '\edits.json against the new source before building.')
   exit 1
 }
 

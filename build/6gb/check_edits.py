@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Checks build/6gb/edits.json against a CCS03 source tree.
+"""Checks a 6 GB edition patch table against the source tree it was written for.
 
 The Windows side (`harness/patch-6gb.ps1`) does the same work in PowerShell; this
 is the maintenance tool: it verifies every anchor, applies the table to a copy,
 and re-applies it to prove the result is idempotent. Use it after an upstream
 commit moves or after editing the table.
 
-    python3 build/6gb/check_edits.py --source /path/to/CCS03
-    python3 build/6gb/check_edits.py --source . --groups core,levels,lto
+    python3 build/6gb/check_edits.py --source /path/to/VIctory-NVIDIA
+    python3 build/6gb/check_edits.py --target ccs03 --source /path/to/CCS03
+    python3 build/6gb/check_edits.py --source . --groups core,lto
 
 Exit code 0 only when every edit matched exactly once, no marker was already
 present, and a second application changed nothing.
@@ -28,8 +29,21 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 
 
-def load_table() -> list[dict]:
-    table = json.loads((HERE / "edits.json").read_text(encoding="utf-8"))
+def targets() -> dict:
+    return json.loads((HERE / "targets.json").read_text(encoding="utf-8"))
+
+
+def target_dir(name: str) -> pathlib.Path:
+    """The folder holding one target's table and new files."""
+    folder = HERE / name
+    if not (folder / "edits.json").is_file():
+        known = ", ".join(t["id"] for t in targets()["targets"])
+        sys.exit(f"no target {name!r} (have: {known})")
+    return folder
+
+
+def load_table(folder: pathlib.Path) -> list[dict]:
+    table = json.loads((folder / "edits.json").read_text(encoding="utf-8"))
     if not isinstance(table, list) or not table:
         sys.exit("edits.json is not a non-empty array")
     for entry in table:
@@ -65,11 +79,11 @@ def apply(table: list[dict], root: pathlib.Path, groups: set[str], write: bool) 
     return stats
 
 
-def copy_new_files(root: pathlib.Path) -> list[str]:
+def copy_new_files(root: pathlib.Path, folder: pathlib.Path) -> list[str]:
     copied = []
-    for source in (HERE / "new-files").rglob("*"):
+    for source in (folder / "new-files").rglob("*"):
         if source.is_file():
-            dest = root / source.relative_to(HERE / "new-files")
+            dest = root / source.relative_to(folder / "new-files")
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, dest)
             copied.append(str(dest.relative_to(root)))
@@ -102,7 +116,12 @@ def rust_syntax(files: list[str], root: pathlib.Path) -> list[str] | None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", required=True, help="root of an extracted CCS03 tree")
+    parser.add_argument("--source", required=True, help="root of the extracted source tree")
+    parser.add_argument(
+        "--target",
+        default=None,
+        help="which target in targets.json (default: its 'default' entry)",
+    )
     parser.add_argument(
         "--groups", default="core,levels,lto", help="comma separated groups (default: all)"
     )
@@ -110,11 +129,14 @@ def main() -> int:
 
     source = pathlib.Path(args.source).resolve()
     if not (source / "Cargo.toml").is_file():
-        print(f"not a CCS03 tree (no Cargo.toml): {source}", file=sys.stderr)
+        print(f"not a source tree (no Cargo.toml): {source}", file=sys.stderr)
         return 2
     groups = {g.strip() for g in args.groups.split(",") if g.strip()}
 
-    table = load_table()
+    name = args.target or targets()["default"]
+    folder = target_dir(name)
+    table = load_table(folder)
+    print(f"target: {name}  ({folder.name}/edits.json)")
     print(f"{len(table)} edits in the table; groups: {', '.join(sorted(groups))}")
 
     first = apply(table, source, groups, write=False)
@@ -130,7 +152,7 @@ def main() -> int:
         copy = pathlib.Path(tmp) / "tree"
         shutil.copytree(source, copy, ignore=shutil.ignore_patterns("target", ".git"))
         one = apply(table, copy, groups, write=True)
-        copied = copy_new_files(copy)
+        copied = copy_new_files(copy, folder)
         two = apply(table, copy, groups, write=True)
         print(f"  applied to a copy: {one['applied']} edits, {len(copied)} new files")
         if one["failed"] or two["applied"]:

@@ -26,29 +26,39 @@ not exist anywhere in the CCS03 source, and two of the ones that did
 (`VICTORY_TEXTURE_BUDGET_MB=768`, `VICTORY_TEXTURE_ROOM_PERCENT=86`) overrode the
 source's own small-VRAM logic and starved the texture cache.
 
-`[12]` downloads the CCS03 source pinned to a commit, applies
-`build\6gb\edits.json` (20 anchored edits), builds it, and then **checks the
-binary**: `victory budget` must print the edition string or the build is not
-installed. The result goes to `setup\ccs03-6gb\` with a manifest
-(`6GB-EDITION.txt`) naming the upstream commit, the patch-table hash, every
-source file's hash and the budget.
+`[12]` asks which fork, downloads that source pinned to a commit, applies its
+patch table, builds it, and then **checks the binary**: `victory budget` must
+print the edition string or the build is not installed. The result goes to
+`setup\<target>-6gb\` with a manifest (`6GB-EDITION.txt`) naming the target, the
+upstream commit, the patch-table hash, every source file's hash and the budget.
 
-Why it matters on this machine shape: the texture cache gets a hard 3072 MB
-ceiling instead of a share of whatever the driver reports, the card's texture
-share drops from 68 % to 62 %, raw-address title copies drop from 4 GiB to
-1 GiB, and the staging/landing/fetch/capture pools are halved. The whole table,
-the arithmetic and the limits are in
+| | `[1]` default target | `[2]` |
+|---|---|---|
+| fork | **VIctory-NVIDIA** (`trustno1-coder/VIctory-NVIDIA`) | CCS03 (`JozefDeTremmerie/CCS03`) |
+| edits | 15 | 20 |
+| what it compiles | one card budget of **5120 MB** that the fork derives the texture line, the card buffer copies and the targets' room from; 640 MB kept free for the driver; arenas 3072 MB; in-place title memory 1024 MB; the fork's own soft texture budget 2560 MB; `play` starts at a 1080p scene upscaled to 1440p | a hard texture ceiling of 3072 MB, 62 % share on a ≤8 GiB card, title copies 255, in-place 1 GiB, the staging/landing/fetch/capture pools halved |
+| when the card is full | idle copies are swept (the fork's eviction model) | the copy is refused (missing-texture blocks) |
+| started with | `victory play` (its own compiled profile) | `victory run --execute --console series-s` |
+| why | portwatch-vi.xyz lists it at 58.8 % overall, 12.6 fps median — the best NVIDIA entry there — and it is the only one of the two that evicts instead of refusing | the launcher's original fork; its source documents the small-VRAM heuristics |
+
+The whole tables, the arithmetic and the limits are in
 [`../PORTWATCH_BUILD_6GB.md`](../PORTWATCH_BUILD_6GB.md).
 
-`pull.bat` fetches the patch table with the rest of the program files, but it does
-not rebuild: an existing `setup\ccs03-6gb\` stays as built until you run `[12]`
+`pull.bat` fetches the patch tables with the rest of the program files, but it does
+not rebuild: an existing `setup\<target>-6gb\` stays as built until you run `[12]`
 again (the manifest records which commit and patch table it came from, so a
 rebuild after an update is visible in the log).
 
-Once such a build is selected, this launcher exports **no memory switch** for the
-CCS03 profile (it prints the ones it suppressed), records
-`build_edition=`/`build_edition_commit=` in `settings-*.txt`, and copies the
-build's `budget.txt` next to the run log so the AI bundle carries it.
+Once such a build is selected, this launcher exports **no memory switch** for it
+(it prints the ones it suppressed), records `build_edition=`/
+`build_edition_commit=` in `settings-*.txt`, and copies the build's `budget.txt`
+next to the run log so the AI bundle carries it. For the VIctory-NVIDIA engine it
+also starts the binary with `victory play` (which is what applies that fork's
+built-in profile) and collects the fork's own log from
+`%LOCALAPPDATA%\victory\logs` into the export.
+
+The setup wizard now offers `[5] VIctory-NVIDIA` as an engine profile, and its
+install path (`setup\nvidia-6gb\victory.exe`) is detected automatically.
 
 ## First-time setup (4 basic questions; profile selection if needed)
 
@@ -208,9 +218,10 @@ For a useful diagnosis, export the exact run log/settings and include: (1) wheth
 | `..\pull.bat` / `..\pull.ps1` | double-click updater — gets new fixes from GitHub (see "Staying up to date") |
 | `launcher.ps1` | the one launcher (wizard, menu, live stats, AI export) |
 | `TRY-FXCELESS.cmd` / `try-fxce.ps1` | high-risk experimental fork switcher; see the resource warnings above |
-| `build-6gb.ps1` | builds the 6 GB / 16 GB edition: pinned source, patched, verified with `victory budget` |
-| `patch-6gb.ps1` | applies `..\build\6gb\edits.json` to a source tree (`-Check` reports only) |
-| `setup\ccs03-6gb\` | that build: `victory.exe`, `6GB-EDITION.txt`, `budget.txt`, `src\`, `logs\` |
+| `build-6gb.ps1` | builds the 6 GB / 16 GB edition (`-Target nvidia\|ccs03`): pinned source, patched, verified with `victory budget` |
+| `patch-6gb.ps1` | applies `..\build\6gb\<target>\edits.json` to a source tree (`-Target`, `-Check` reports only) |
+| `setup\nvidia-6gb\` | the default build: `victory.exe`, `6GB-EDITION.txt`, `budget.txt`, `src\`, `logs\` |
+| `setup\ccs03-6gb\` | the CCS03 edition, same layout |
 | `preflight.ps1` | full PC check (also callable from the menu) |
 | `fix-blackscreen.ps1` | read-only black-screen diagnosis (also callable from the menu; changes nothing) |
 | `config.json` | created on first run — your remembered answers |

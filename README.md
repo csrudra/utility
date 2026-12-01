@@ -11,7 +11,7 @@ This checkout currently contains two related pieces:
 
 ## Start here
 
-- [The 6 GB / 16 GB edition — a build, not a flag set](PORTWATCH_BUILD_6GB.md) `build/6gb` + `harness/build-6gb.ps1`: memory limits compiled into the code, with `victory budget` as proof
+- [The 6 GB / 16 GB edition — a build, not a flag set](PORTWATCH_BUILD_6GB.md) `build/6gb` + `harness/build-6gb.ps1`: memory limits compiled into VIctory-NVIDIA (default) and CCS03, with `victory budget` as proof
 - [Harness setup and usage](harness/README.md)
 - [Black-screen and lighting review](harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md)
 - [Black-screen diagnosis runbook](PORTWATCH_720P_BLACKSCREEN.md)
