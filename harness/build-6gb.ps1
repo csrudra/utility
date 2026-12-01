@@ -23,6 +23,12 @@
   build\6gb\targets.json, which the patch table was checked against. Use
   -Ref <branch> to try the current tip.
 
+.PARAMETER Measured
+  Also compile in the settings that ImTaneax/VIctory-RTX3050-4gb measured on a
+  4 GB / 16 GB laptop and our source can honour - one join value today; see
+  build\6gb\nvidia\PORTED_FROM_RTX3050.md for the evidence and for the
+  candidates that were deliberately left out.
+
 .PARAMETER LevelsOnDemand
   Also apply a target's experimental group (CCS03 only: levels given memory on
   demand, blurred instead of black textures on a full card).
@@ -50,6 +56,7 @@ param(
   [string]$Target,
   [string]$Ref,
   [string]$WorkDir,
+  [switch]$Measured,
   [switch]$LevelsOnDemand,
   [switch]$Lto,
   [switch]$NoBuild,
@@ -157,6 +164,7 @@ if ($Force -or -not (Test-Path $readme)) {
 # ---------------------------------------------------------------- 2. patch
 Say 'STEP 2/5  applying the 6 GB edition edits...' 'Cyan'
 $patchArgs = @{ Source = $srcDir; Target = $Target }
+if ($Measured) { $patchArgs.Measured = $true }
 if ($useLevels) { $patchArgs.LevelsOnDemand = $true }
 if ($Lto) { $patchArgs.Lto = $true }
 & (Join-Path $root 'patch-6gb.ps1') @patchArgs
@@ -241,6 +249,7 @@ $budget | Set-Content -Path (Join-Path $WorkDir 'budget.txt') -Encoding UTF8
 $tablePath = Join-Path $repoRoot ("build\6gb\$Target\edits.json")
 $tableHash = (Get-FileHash $tablePath -Algorithm SHA256).Hash
 $groups = @('core')
+if ($Measured) { $groups += 'measured' }
 if ($useLevels) { $groups += 'levels' }
 if ($Lto) { $groups += 'lto' }
 

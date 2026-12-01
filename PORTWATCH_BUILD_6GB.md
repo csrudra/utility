@@ -85,6 +85,16 @@ Two supporting edits keep the source honest: `victory-gpu` gains the
 `victory-core` dependency it needs to read the table, and the four affected doc
 comments state the new defaults instead of the old ones.
 
+Two of this fork's own notes were corrected by another fork's measurements —
+see `build/6gb/nvidia/PORTED_FROM_RTX3050.md`: DLSS Performance is not a free
+fps win (it went black for them, and later was simply slower than Balanced on a
+CPU-bound frame), and frame generation costs about 1.2 real fps while doubling
+what is displayed.
+
+`-Measured` adds the one setting from that log that our source can honour and
+that beat its noise floor twice: `VICTORY_JOIN_PARTS=16` instead of 8
+(6.4 → 7.0–7.2 fps there; 32 was worse).
+
 There is deliberately **no** hard texture ceiling in this edition. The fork's own
 notes are explicit that refusing copies at a limit is what turns a scene black at
 5000 MB; its soft budget plus the budget cap achieve the same bound without

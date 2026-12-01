@@ -1304,6 +1304,15 @@ function Action-Build6GB {
   $go = (Ask 'Build it now? (y/n)' 'n')
   if ($go -notmatch '^(y|yes)$') { return }
   $params = @{ Install = $true; Target = $target }
+  if ($target -eq 'nvidia') {
+    Write-Host ''
+    Write-Host 'One more thing, optional: a 4 GB / 16 GB laptop fork published its measured' -ForegroundColor DarkGray
+    Write-Host 'log for the same class of machine. Of everything in it, one setting is both' -ForegroundColor DarkGray
+    Write-Host 'in this source and clearly above the noise: joining 16 parts of a frame into' -ForegroundColor DarkGray
+    Write-Host 'one submission instead of 8 (their 6.4 -> 7.0-7.2 fps; 32 was worse).' -ForegroundColor DarkGray
+    $measured = (Ask 'Compile that in too? (y/n)' 'y')
+    if ($measured -match '^(y|yes)$') { $params.Measured = $true }
+  }
   if ($target -eq 'ccs03') {
     $levels = (Ask 'Also compile levels-on-demand (experimental: blurred instead of black when the card is full)? (y/n)' 'n')
     if ($levels -match '^(y|yes)$') { $params.LevelsOnDemand = $true }

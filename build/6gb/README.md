@@ -5,7 +5,8 @@ Data only; the scripts that use it live in `harness/`.
 | Path | What it is |
 |---|---|
 | `targets.json` | one record per upstream this edition can be built from: `repo`, `branch`, the `verified_commit` its anchors were matched against, `workdir`, `exe`, the cargo build arguments, the verification command, and which launcher engine profile starts it. `default` names the one `[12]` builds first. |
-| `nvidia/edits.json` | 15 edits against `trustno1-coder/VIctory-NVIDIA` (`main`). |
+| `nvidia/edits.json` | 16 edits against `trustno1-coder/VIctory-NVIDIA` (`main`): 15 in `core`, 1 in `measured` (opt-in, from another fork's measurements — see `nvidia/PORTED_FROM_RTX3050.md`). |
+| `nvidia/PORTED_FROM_RTX3050.md` | what the only 4 GB / 16 GB-measured fork found, what of it our source already had, what was compiled in, and what its log says to avoid. |
 | `nvidia/new-files/` | `crates/victory-core/src/budget.rs`: the compiled budget, its compile-time checks and `victory budget`. |
 | `ccs03/edits.json` | 20 edits against `JozefDeTremmerie/CCS03` (`ccs03`). |
 | `ccs03/new-files/` | the same module, written for CCS03's numbers. |
@@ -20,6 +21,7 @@ no-op) and `group` (`core`, plus `levels`/`lto` where a target has them).
 ..\harness\patch-6gb.ps1 -Source <extracted tree> -Target ccs03 -Check
 ..\harness\build-6gb.ps1                                              # the whole pipeline
 ..\harness\build-6gb.ps1 -Target ccs03 -Lto -Install                  # the other one
+..\harness\build-6gb.ps1 -Measured                                    # + the measured setting
 ```
 
 ```bash

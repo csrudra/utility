@@ -23,6 +23,11 @@
   Which patch table: `nvidia` (VIctory-NVIDIA, the default) or `ccs03`. See
   build\6gb\targets.json.
 
+.PARAMETER Measured
+  Also apply the `measured` group: settings another low-VRAM fork measured on
+  4 GB / 16 GB hardware that our source can honour (see
+  build\6gb\nvidia\PORTED_FROM_RTX3050.md).
+
 .PARAMETER LevelsOnDemand
   Also apply the experimental "levels given memory on demand" group.
 
@@ -44,6 +49,7 @@ param(
   [string]$Target = 'nvidia',
   [string]$EditsPath,
   [string]$NewFiles,
+  [switch]$Measured,
   [switch]$LevelsOnDemand,
   [switch]$Lto,
   [switch]$Check
@@ -61,6 +67,7 @@ if (-not (Test-Path (Join-Path $Source 'Cargo.toml'))) {
 if (-not (Test-Path $EditsPath)) { throw "Missing patch table: $EditsPath" }
 
 $groups = @('core')
+if ($Measured) { $groups += 'measured' }
 if ($LevelsOnDemand) { $groups += 'levels' }
 if ($Lto) { $groups += 'lto' }
 
