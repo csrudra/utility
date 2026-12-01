@@ -1,6 +1,7 @@
 # GTA VI harness — the ONE launcher (6 GB / 16 GB laptop)
 
-Three files in this folder are the whole interface:
+This folder is what `VICTORY.BAT` (one level up) drives. From here you can also
+double-click any of these three directly:
 
 | Double-click | For |
 |---|---|
@@ -252,6 +253,7 @@ For a useful diagnosis, export the exact run log/settings and include: (1) wheth
 | `..\pull.bat` / `..\pull.ps1` | double-click updater — gets new fixes from GitHub (see "Staying up to date") |
 | `launcher.ps1` | the one launcher (wizard, menu, live stats, AI export) |
 | `TRY-FXCELESS.cmd` / `try-fxce.ps1` | high-risk experimental fork switcher; see the resource warnings above |
+| `logdigest.py` | `python3 logdigest.py <folder>` → `digest.md` / `digest.json`: one event per line, de-duplicated warnings, min/p50/max per numeric series |
 | `collect-profile.ps1` | one zip for an AI helper: hardware, binary manifest, `victory budget`/`config`, API census, shader layout, a frame timeline; paths redacted (see `..\docs\PROFILE_BUNDLE.md`) |
 | `build-6gb.ps1` | builds the 6 GB / 16 GB edition (`-Target nvidia\|ccs03`): pinned source, patched, verified with `victory budget` |
 | `patch-6gb.ps1` | applies `..\build\6gb\<target>\edits.json` to a source tree (`-Target`, `-Check` reports only) |

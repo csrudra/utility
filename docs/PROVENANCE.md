@@ -15,7 +15,16 @@ unverified), **wrong** (things I stated and later corrected).
 | `OBERON-gg/miranda` | `24378dd0fcbd` (2026-12-01) | **read only, not used.** 260 `.rs`; its repository description is word-for-word VIctory-NVIDIA's, so it is an older snapshot of it plus "crash fixes" per buildwatch. Nothing from it is in this edition. |
 | `portwatch-vi.xyz` | fetched 2026-12-01 (twice) | ranking board, community reports |
 | `buildwatch.online` | fetched 2026-12-01 | second ranking board, different scoring |
-| this repository | `arena/b02222ee-utility` | `build/6gb/*`, `harness/*`, `tools/logdigest.py` |
+| this repository | `arena/b02222ee-utility` | `build/6gb/*`, `harness/*`, `harness/logdigest.py` |
+
+### What is no longer shipped
+
+`portwatch-analysis/source/` (1140 files, 33 MB — 96 % of everything tracked in
+this repository, 25 MB of it excerpts of third-party GPL sources) was removed on
+2026-12-01: it was never needed to build or run anything, and it made every
+`VICTORY.BAT` update download 33 MB. The **catalogs and metadata** the reports
+cite are kept, in `analysis/catalogs/` and `analysis/metadata/`. The excerpts are
+recoverable from history with `git checkout 947d5e6 -- portwatch-analysis/source`.
 
 ### How the forks differ
 
@@ -81,7 +90,7 @@ Each of these is a quote from a source above, with the file it lives in:
 - 17 edits (15 `core`, 1 `measured`, 1 `lto`), each anchor occurring exactly once, second
   pass changing nothing, patched Rust parsing without errors (tree-sitter — a
   syntax parser, not `rustc`).
-- `tools/logdigest.py` verified against a synthetic tracing log: dedupe, series
+- `harness/logdigest.py` verified against a synthetic tracing log: dedupe, series
   per message, raw fallback for non-matching files.
 
 ## 4. Designed (my numbers, no measurement behind them)

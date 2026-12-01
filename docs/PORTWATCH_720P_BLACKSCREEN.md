@@ -40,7 +40,7 @@ These observations come from public repositories checked on 2026-11-27. They des
 
 ## Withdrawn claims from the previous runbook
 
-The earlier version ranked a universal “fix order,” predicted black screens from particular switches, called a specific tree “most likely,” recommended fixed pagefile/HDR changes, and forecast FPS for a 6 GB laptop by scaling results from unrelated hardware/scenes. Those conclusions exceeded the evidence and should not be used as instructions. The historical source catalog remains in `PORTWATCH_FIX_REPORT.md` and `portwatch-analysis/`; its numbers are author-reported unless explicitly stated otherwise.
+The earlier version ranked a universal “fix order,” predicted black screens from particular switches, called a specific tree “most likely,” recommended fixed pagefile/HDR changes, and forecast FPS for a 6 GB laptop by scaling results from unrelated hardware/scenes. Those conclusions exceeded the evidence and should not be used as instructions. The historical source catalog remains in `PORTWATCH_FIX_REPORT.md` and `analysis/`; its numbers are author-reported unless explicitly stated otherwise.
 
 ## References
 

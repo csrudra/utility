@@ -31,6 +31,6 @@ For a useful performance comparison, match the exact fork/commit, executable, sa
 - [`PORTWATCH_720P_BLACKSCREEN.md`](PORTWATCH_720P_BLACKSCREEN.md) — symptom classification and evidence-first triage.
 - [`harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md`](../harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md) — what the current launcher and checked upstream snapshots establish, limitations, and evidence needed for a specific diagnosis.
 - [`harness/README.md`](../harness/README.md) — launcher behavior and fork-specific caveats.
-- [`PORTWATCH_FIX_REPORT.md`](PORTWATCH_FIX_REPORT.md) and [`portwatch-analysis/`](../portwatch-analysis/README.md) — dated source survey and research catalogs. Their measurements remain source claims, not a validated plan for one machine.
+- [`PORTWATCH_FIX_REPORT.md`](PORTWATCH_FIX_REPORT.md) and [`analysis/`](analysis/README.md) — dated source survey and research catalogs. Their measurements remain source claims, not a validated plan for one machine.
 
 The active question of a particular black frame cannot be answered from this repo alone. It needs the symptom type, same-scene screenshot, matching logs/settings, selected fork and commit, and hardware/driver details.

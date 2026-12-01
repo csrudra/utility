@@ -301,7 +301,7 @@ $readme = @(
   '',
   'highlights.txt is the log with the noise removed (warnings, errors, memory,',
   'device, DLSS lines), pulled out by the collector. digest.md/json are written',
-  'later by tools\logdigest.py, which turns every line into a structured event.',
+  'later by harness\logdigest.py, which turns every line into a structured event.',
   '',
   'Missing files mean a step did not run: timeline.txt only appears if the run',
   'lasted past VICTORY_TIMELINE_AT (10 s) and presented; translate.txt only with',

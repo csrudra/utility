@@ -3,7 +3,7 @@
 **Generated:** 2026-11-26 UTC  
 **Starting point:** [https://portwatch-vi.xyz/#toolkit](https://portwatch-vi.xyz/#toolkit) and the public site source [`4lwayz/portwatch-vi`](https://github.com/4lwayz/portwatch-vi).  
 **User priority:** NVIDIA first, AMD checked too.  
-**Main deliverables:** this report, [`PORTWATCH_FIX_MATRIX.csv`](PORTWATCH_FIX_MATRIX.csv), and the durable research bundle in [`portwatch-analysis/`](../portwatch-analysis/README.md).
+**Main deliverables:** this report, [`PORTWATCH_FIX_MATRIX.csv`](PORTWATCH_FIX_MATRIX.csv), and the durable research bundle in [`analysis/`](analysis/README.md).
 
 > **Scope correction (2026-11-27):** this report contains historical statements about the workspace that were inaccurate for the current checkout. The repository has a Windows harness and research artifacts, but still has no game renderer/runtime source. See [`harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md`](../harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md) for a current code review and live upstream check.
 >
@@ -59,13 +59,16 @@ The dynamic “overall percentage” on PortWatch differed between two fetches (
 ### Durable artifacts
 
 - [`PORTWATCH_FIX_MATRIX.csv`](PORTWATCH_FIX_MATRIX.csv): 69 curated fix families with repo, branch, license, switches/paths, evidence, risk and portability.
-- [`portwatch-analysis/catalogs/portwatch_fix_catalog.csv`](../portwatch-analysis/catalogs/portwatch_fix_catalog.csv): all **6,343** relevant public commit headlines, with commit URLs.
-- [`portwatch-analysis/catalogs/portwatch_unique_fixes.tsv`](../portwatch-analysis/catalogs/portwatch_unique_fixes.tsv): **2,910** de-duplicated fix messages.
-- [`portwatch-analysis/catalogs/branch_fix_catalog.tsv`](../portwatch-analysis/catalogs/branch_fix_catalog.tsv): **624** relevant branch-only commits.
-- [`portwatch-analysis/metadata/repo_coverage.tsv`](../portwatch-analysis/metadata/repo_coverage.tsv): all **546** live repos with group, GPU hint, branch, license, parent, description and relevant-commit counts.
-- [`portwatch-analysis/metadata/curated_repos.tsv`](../portwatch-analysis/metadata/curated_repos.tsv): key repos with branch/license metadata.
-- [`portwatch-analysis/source/`](../portwatch-analysis/source/): PortWatch source snapshot, all fetched README texts, selected docs/patches/launchers, and the knowledge-repo docs/catalog.
-- [`portwatch-analysis/scripts/`](../portwatch-analysis/scripts/): fetch/index/derive scripts used for this audit.
+- [`analysis/catalogs/portwatch_fix_catalog.csv`](analysis/catalogs/portwatch_fix_catalog.csv): all **6,343** relevant public commit headlines, with commit URLs.
+- [`analysis/catalogs/portwatch_unique_fixes.tsv`](analysis/catalogs/portwatch_unique_fixes.tsv): **2,910** de-duplicated fix messages.
+- [`analysis/catalogs/branch_fix_catalog.tsv`](analysis/catalogs/branch_fix_catalog.tsv): **624** relevant branch-only commits.
+- [`analysis/metadata/repo_coverage.tsv`](analysis/metadata/repo_coverage.tsv): all **546** live repos with group, GPU hint, branch, license, parent, description and relevant-commit counts.
+- [`analysis/metadata/curated_repos.tsv`](analysis/metadata/curated_repos.tsv): key repos with branch/license metadata.
+- `analysis/source/` — the PortWatch source snapshot (all fetched README texts, selected
+  docs/patches/launchers): 25 MB of other people's code, **not shipped here** as of
+  2026-12-01 because nobody opens it and it made every update download 33 MB. It is
+  still in git history: `git checkout 947d5e6 -- portwatch-analysis/source`.
+- [`analysis/scripts/`](analysis/scripts/): fetch/index/derive scripts used for this audit.
 
 ---
 
@@ -354,7 +357,7 @@ GitHub SPDX metadata is abbreviated; verify each `LICENSE`/`NOTICE.md` before re
 | `fishingpvalues/gta6-pc-port-hub` | `main` | see repo | Workstream/license coordination |
 | `decantlabs/decant` | `main` + perf branches | MIT | WIP clean-room Xbox/PC layer |
 
-Full 546-row coverage with parent, archived/fork status, branches, GPU hints and commit counts is in [`repo_coverage.tsv`](../portwatch-analysis/metadata/repo_coverage.tsv).
+Full 546-row coverage with parent, archived/fork status, branches, GPU hints and commit counts is in [`repo_coverage.tsv`](analysis/metadata/repo_coverage.tsv).
 
 ---
 

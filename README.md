@@ -1,76 +1,71 @@
-# Utility — the 6 GB / 16 GB edition of VIctory
+# VIctory — 6 GB VRAM / 16 GB RAM edition
 
-A community compatibility layer for GTA VI on a **6 GB NVIDIA card and 16 GB of
-RAM**, with the memory limits **compiled into the program** instead of passed as
-environment variables. Plus the launcher, logs and diagnostics around it.
+One file. Double-click **`VICTORY.BAT`**.
 
-Two folders matter: **`harness\`** is the program, **`docs\`** is the reading.
+```
+update  ->  build (first time only, 20-60 min)  ->  launcher
+```
 
-## The whole job: three double-clicks
+That is the whole program. Everything else in this folder exists because
+`VICTORY.BAT` calls it.
 
-| # | Double-click | What happens | Time |
-|---|---|---|---|
-| 1 | `pull.bat` | updates this folder from GitHub | seconds |
-| 2 | `harness\BUILD-6GB.bat` | checks the 17 edits against the source, then compiles VIctory-NVIDIA with a 5120 MB card budget compiled in; verifies `victory budget` before installing | ~1 min check + 20–60 min build |
-| 3 | `harness\START.cmd` → `[1] PLAY` | starts the game with that build | — |
+| You want | Do this |
+|---|---|
+| play | `VICTORY.BAT` |
+| the other fork (CCS03) | `VICTORY.BAT ccs03` |
+| rebuild | `VICTORY.BAT build` |
+| fix a build that says the edit table is wrong | `VICTORY.BAT repair` |
+| open the logs | `VICTORY.BAT logs` |
 
-The result is `harness\setup\nvidia-6gb\victory.exe` — a **different file** from
-an older `harness\setup\victory.exe`, which is left untouched. The build writes
-its own path into `config.json`, so `[1] PLAY` uses it.
+## Where things are
 
-Prove which binary is running, any time:
+| Path | What is in it |
+|---|---|
+| `VICTORY.BAT` | the only file you touch |
+| `harness\setup\nvidia-6gb\` | **the program**: `victory.exe`, `budget.txt`, `6GB-EDITION.txt`, its `src\` and `logs\` |
+| `harness\data\` | **your logs and settings** (what `VICTORY.BAT logs` opens) |
+| `harness\` | the launcher and the build scripts, `START.cmd`, `BUILD-6GB.bat`, `REPAIR-TABLES.bat`, `logdigest.py` |
+| `docs\` | everything written: what is compiled in, provenance, the protocol, the archive |
+| `build\6gb\` | the 17 edits applied to the source, and the checker (`REPAIR-TABLES.bat` restores them) |
+| `pull.bat` / `pull.ps1` | the updater `VICTORY.BAT` runs (also menu `[9]` in the launcher) |
+
+`VICTORY.BAT` prints the first three of those at the end of every run, so you do
+not have to remember them.
+
+## What "6 GB edition" means
+
+The memory decisions are **compiled into the program**, not passed as environment
+variables: a 5120 MB card budget that the fork's texture line, card buffer copies
+and render-target room all derive from, 640 MB kept free for the driver, 3072 MB
+arenas, 1024 MB in-place title memory, 2560 MB soft texture budget, and `play`
+starting at a 1080p scene upscaled to 1440p.
+
+Proof, from the binary itself:
 
 ```
 harness\setup\nvidia-6gb\victory.exe budget
 ```
 
-It must print `6 GB / 16 GB edition`. `6GB-EDITION.txt` beside it records the
-upstream commit (`5fabb46e`), the patch-table SHA-256, every patched file's
-hash and the budget.
+It must print `6 GB / 16 GB edition`. `harness\setup\nvidia-6gb\6GB-EDITION.txt`
+records the upstream commit (`5fabb46e`), the patch-table SHA-256, every patched
+file's hash, and the budget.
 
-- **Build stops with "table entries: N" or "not usable"?** Double-click
-  `harness\REPAIR-TABLES.bat` — it restores `build\6gb` and proves it.
-- **CCS03 instead of NVIDIA?** `harness\BUILD-6GB.bat ccs03` →
-  `harness\setup\ccs03-6gb\`. The menu route is `harness\START.cmd` → `[12]`.
-- **Rust missing?** `BUILD-6GB.bat` says so and opens the launcher, whose setup
-  installs it. Then double-click it again.
+## Limits, stated plainly
 
-## What is in this folder
-
-| Item | What it is |
-|---|---|
-| **`harness\`** | **the only folder you use**: `START.cmd` (launcher), `BUILD-6GB.bat`, `REPAIR-TABLES.bat`, the scripts they call, your `setup\`, `data\` and `config.json` |
-| `docs\` | everything worth reading: provenance, the build explained, the profile bundle, the game-tree guide, the PortWatch snapshots |
-| `build\6gb\` | the patch tables: 17 edits for VIctory-NVIDIA, 20 for CCS03, plus the new `budget.rs` and the checker |
-| `tools\logdigest.py` | turns a raw tracing log into `digest.md` / `digest.json` |
-| `ci\` | the GitHub build workflow — see `ci\README.md` for why it needs a permission this repository does not grant |
-| `portwatch-analysis\` | archived snapshot of public forks, claims and source excerpts |
-| `pull.bat` / `pull.ps1` | update from GitHub (keeps `harness\setup`, `harness\data`, `config.json`) |
-| `LICENSE` | GPL-3.0 |
-
-No prebuilt binary is stored here: `harness\setup\` is created by a build, so the
-executable always matches the table in `build\6gb\` that produced it. No game
-files, no NVIDIA binaries.
-
-## Reading, in the order that helps
-
-- [The 6 GB / 16 GB edition — a build, not a flag set](docs/PORTWATCH_BUILD_6GB.md) — what is compiled in, the arithmetic, how to prove it, what fails and why
-- [Provenance — pulled, computed, designed, and what was wrong](docs/PROVENANCE.md) — every number in this repository and where it came from
-- [The profile bundle — what a helper can see of your machine](docs/PROFILE_BUNDLE.md) — `[13]`, redacted, no game files
-- [Giving a helper the game's structure without the game](docs/GAME_TREE.md) — metadata only
-- [Harness setup and usage](harness/README.md) · [Black-screen and lighting review](harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md)
-- [Black-screen diagnosis runbook](docs/PORTWATCH_720P_BLACKSCREEN.md) · [Public-fix audit](docs/PORTWATCH_FIX_REPORT.md) · [fix matrix](docs/PORTWATCH_FIX_MATRIX.csv)
-- [Archived performance/frame-generation claims (unvalidated; not a recommendation)](docs/PORTWATCH_20FPS_WORKAROUND.md)
-
-## Important limits
-
-The compatibility layer is experimental, incomplete, and build-specific. A fully
-black game window, dark indirect-lit areas, black character textures, and a
-Windows display-driver reset are different failures with different causes. The
-ambient-light setting is only a fallback approximation; it cannot repair a broken
-present path, missing shaders, or missing textures.
+The compatibility layer is experimental and build-specific. A black game window,
+dark areas, black character textures and a driver reset are different failures
+with different causes; the ambient-light setting is only a fallback and cannot
+repair a broken present path, missing shaders or missing textures.
 
 Nothing here has been compiled on the machine that wrote it, and no frame rate
-was measured here: `docs/PROVENANCE.md` separates pulled facts, my arithmetic, my
-invented numbers, and the corrections. Third-party source/build scripts are not
-official game software; inspect them and follow applicable law before use.
+was measured here — `docs/PROVENANCE.md` separates pulled facts, my arithmetic, my
+guesses, and the corrections. No game files and no NVIDIA binaries are included.
+Third-party build scripts are not official game software; inspect them and follow
+applicable law.
+
+## Reading, if you want it
+
+- [What is compiled in, and how to prove it](docs/PORTWATCH_BUILD_6GB.md)
+- [Provenance: every number's source, and what I got wrong](docs/PROVENANCE.md)
+- [The profile bundle a helper can read](docs/PROFILE_BUNDLE.md) · [the game's structure without the game](docs/GAME_TREE.md)
+- [Harness manual](harness/README.md) · [black-screen runbook](docs/PORTWATCH_720P_BLACKSCREEN.md) · [public-fix audit](docs/PORTWATCH_FIX_REPORT.md)

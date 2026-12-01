@@ -33,10 +33,10 @@ every shader once and takes minutes. The tree is asked for by the launcher
 `collect-profile.ps1` stays fast. Everything else is seconds plus one run.
 
 The bundle also carries `digest.md` / `digest.json` / `digest.jsonl` once
-`tools\logdigest.py` has run over it:
+`harness\logdigest.py` has run over it:
 
 ```
-python3 tools/logdigest.py <the-unzipped-bundle>
+python3 harness/logdigest.py <the-unzipped-bundle>
 ```
 
 That turns every log line into a structured event and writes the readable part:
