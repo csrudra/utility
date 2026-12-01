@@ -191,7 +191,7 @@ if ($tableProblems.Count -gt 0) {
   Write-Host ''
   Write-Host '  Expected: a JSON array of edit objects, each with group/file/find/replace.' -ForegroundColor Yellow
   Write-Host '' -ForegroundColor Yellow
-  Write-Host '  FIX: double-click REPAIR-TABLES.bat in the repository root.' -ForegroundColor Yellow
+  Write-Host '  FIX: double-click REPAIR-TABLES.bat, beside this script.' -ForegroundColor Yellow
   Write-Host '  It restores build\6gb from git (or from GitHub when this is a ZIP copy),' -ForegroundColor Yellow
   Write-Host '  then prints the entry count and SHA-256 of each table.' -ForegroundColor Yellow
   Write-Host ''
@@ -206,7 +206,7 @@ foreach ($asked in $groups) {
 foreach ($warning in $tableWarnings) {
   Write-Host ("  note: {0}" -f $warning) -ForegroundColor Yellow
   Write-Host '        this is expected only if you edited the table yourself;' -ForegroundColor DarkGray
-  Write-Host '        REPAIR-TABLES.bat in the repository root restores the shipped copy.' -ForegroundColor DarkGray
+  Write-Host '        REPAIR-TABLES.bat, beside this script, restores the shipped copy.' -ForegroundColor DarkGray
 }
 if ($Check) { Write-Host '  CHECK ONLY - nothing is written' -ForegroundColor Yellow }
 Write-Host ''

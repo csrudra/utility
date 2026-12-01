@@ -3,9 +3,9 @@
 **Generated:** 2026-11-26 UTC  
 **Starting point:** [https://portwatch-vi.xyz/#toolkit](https://portwatch-vi.xyz/#toolkit) and the public site source [`4lwayz/portwatch-vi`](https://github.com/4lwayz/portwatch-vi).  
 **User priority:** NVIDIA first, AMD checked too.  
-**Main deliverables:** this report, [`PORTWATCH_FIX_MATRIX.csv`](PORTWATCH_FIX_MATRIX.csv), and the durable research bundle in [`portwatch-analysis/`](portwatch-analysis/README.md).
+**Main deliverables:** this report, [`PORTWATCH_FIX_MATRIX.csv`](PORTWATCH_FIX_MATRIX.csv), and the durable research bundle in [`portwatch-analysis/`](../portwatch-analysis/README.md).
 
-> **Scope correction (2026-11-27):** this report contains historical statements about the workspace that were inaccurate for the current checkout. The repository has a Windows harness and research artifacts, but still has no game renderer/runtime source. See [`harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md`](harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md) for a current code review and live upstream check.
+> **Scope correction (2026-11-27):** this report contains historical statements about the workspace that were inaccurate for the current checkout. The repository has a Windows harness and research artifacts, but still has no game renderer/runtime source. See [`harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md`](../harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md) for a current code review and live upstream check.
 >
 > **Evidence warning:** FPS, RAM, VRAM, and stability results below are predominantly author-reported and come from non-matched forks, machines, scenes, and dates. They were not independently reproduced in this review. Treat the inventory as a historical research index, not a performance forecast, hardware recommendation, current ranking, or copy-paste configuration. Any imperative recommendation preserved in later sections is not validated for a particular machine and must be checked against the exact source and tested before use.
 
@@ -59,13 +59,13 @@ The dynamic “overall percentage” on PortWatch differed between two fetches (
 ### Durable artifacts
 
 - [`PORTWATCH_FIX_MATRIX.csv`](PORTWATCH_FIX_MATRIX.csv): 69 curated fix families with repo, branch, license, switches/paths, evidence, risk and portability.
-- [`portwatch-analysis/catalogs/portwatch_fix_catalog.csv`](portwatch-analysis/catalogs/portwatch_fix_catalog.csv): all **6,343** relevant public commit headlines, with commit URLs.
-- [`portwatch-analysis/catalogs/portwatch_unique_fixes.tsv`](portwatch-analysis/catalogs/portwatch_unique_fixes.tsv): **2,910** de-duplicated fix messages.
-- [`portwatch-analysis/catalogs/branch_fix_catalog.tsv`](portwatch-analysis/catalogs/branch_fix_catalog.tsv): **624** relevant branch-only commits.
-- [`portwatch-analysis/metadata/repo_coverage.tsv`](portwatch-analysis/metadata/repo_coverage.tsv): all **546** live repos with group, GPU hint, branch, license, parent, description and relevant-commit counts.
-- [`portwatch-analysis/metadata/curated_repos.tsv`](portwatch-analysis/metadata/curated_repos.tsv): key repos with branch/license metadata.
-- [`portwatch-analysis/source/`](portwatch-analysis/source/): PortWatch source snapshot, all fetched README texts, selected docs/patches/launchers, and the knowledge-repo docs/catalog.
-- [`portwatch-analysis/scripts/`](portwatch-analysis/scripts/): fetch/index/derive scripts used for this audit.
+- [`portwatch-analysis/catalogs/portwatch_fix_catalog.csv`](../portwatch-analysis/catalogs/portwatch_fix_catalog.csv): all **6,343** relevant public commit headlines, with commit URLs.
+- [`portwatch-analysis/catalogs/portwatch_unique_fixes.tsv`](../portwatch-analysis/catalogs/portwatch_unique_fixes.tsv): **2,910** de-duplicated fix messages.
+- [`portwatch-analysis/catalogs/branch_fix_catalog.tsv`](../portwatch-analysis/catalogs/branch_fix_catalog.tsv): **624** relevant branch-only commits.
+- [`portwatch-analysis/metadata/repo_coverage.tsv`](../portwatch-analysis/metadata/repo_coverage.tsv): all **546** live repos with group, GPU hint, branch, license, parent, description and relevant-commit counts.
+- [`portwatch-analysis/metadata/curated_repos.tsv`](../portwatch-analysis/metadata/curated_repos.tsv): key repos with branch/license metadata.
+- [`portwatch-analysis/source/`](../portwatch-analysis/source/): PortWatch source snapshot, all fetched README texts, selected docs/patches/launchers, and the knowledge-repo docs/catalog.
+- [`portwatch-analysis/scripts/`](../portwatch-analysis/scripts/): fetch/index/derive scripts used for this audit.
 
 ---
 
@@ -354,7 +354,7 @@ GitHub SPDX metadata is abbreviated; verify each `LICENSE`/`NOTICE.md` before re
 | `fishingpvalues/gta6-pc-port-hub` | `main` | see repo | Workstream/license coordination |
 | `decantlabs/decant` | `main` + perf branches | MIT | WIP clean-room Xbox/PC layer |
 
-Full 546-row coverage with parent, archived/fork status, branches, GPU hints and commit counts is in [`repo_coverage.tsv`](portwatch-analysis/metadata/repo_coverage.tsv).
+Full 546-row coverage with parent, archived/fork status, branches, GPU hints and commit counts is in [`repo_coverage.tsv`](../portwatch-analysis/metadata/repo_coverage.tsv).
 
 ---
 
@@ -366,4 +366,4 @@ Full 546-row coverage with parent, archived/fork status, branches, GPU hints and
 - I did **not** include game files, keys, executables or bypass instructions. PortWatch itself says it hosts no game files and warns about malware installers.
 - Fork histories are heavily diverged; only DexNom is described as a linear descendant of upstream. File-level grafts need tests; commit-message claims are not proof.
 - The Belobug default branch/README mismatch and the XCL license ambiguity are explicitly documented above; verify branch `?ref=` content and legal notices before using code.
-- **Next step for a specific black/dark frame:** share a same-scene screenshot, the matching harness `run-*.log`, `run-*.err.log`, and `settings-*.txt`, plus GPU/VRAM, RAM, OS build, and selected engine/commit. The current differential diagnosis is in [`harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md`](harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md). A shader/render-path fix must be made in the separate VIctory-family source tree, not in this launcher-only checkout.
+- **Next step for a specific black/dark frame:** share a same-scene screenshot, the matching harness `run-*.log`, `run-*.err.log`, and `settings-*.txt`, plus GPU/VRAM, RAM, OS build, and selected engine/commit. The current differential diagnosis is in [`harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md`](../harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md). A shader/render-path fix must be made in the separate VIctory-family source tree, not in this launcher-only checkout.

@@ -41,7 +41,7 @@ if not defined CARGO (
   echo     3^) double-click this file again
   echo.
   pause
-  call "%~dp0harness\START.cmd"
+  call "%~dp0START.cmd"
   exit /b 1
 )
 echo   Rust found: %CARGO%
@@ -53,7 +53,7 @@ rem  names the first edit that does not match, so a stale table costs a minute
 rem  instead of an hour.
 echo   Step 1 of 2: checking the patch table against the source...
 echo.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0harness\build-6gb.ps1" -Target %TARGET% -Measured -Lto -Check
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0build-6gb.ps1" -Target %TARGET% -Measured -Lto -Check
 if errorlevel 1 (
   echo.
   echo  ================================================================
@@ -81,7 +81,7 @@ rem  -Measured / -Lto are the two questions [12] asks and defaults to yes.
 echo.
 echo   Step 2 of 2: building. This is the long part - leave it alone.
 echo.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0harness\build-6gb.ps1" -Target %TARGET% -Measured -Lto -Install
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0build-6gb.ps1" -Target %TARGET% -Measured -Lto -Install
 if errorlevel 1 (
   echo.
   echo  ================================================================
@@ -97,7 +97,7 @@ if errorlevel 1 (
 )
 
 rem --- 4. say exactly which file was produced, and what it claims to be -----
-set "EXE=%~dp0harness\setup\%TARGET%-6gb\victory.exe"
+set "EXE=%~dp0setup\%TARGET%-6gb\victory.exe"
 echo.
 echo  ================================================================
 echo    DONE. The edition is this file:
@@ -106,14 +106,14 @@ echo      %EXE%
 echo  ================================================================
 if exist "%EXE%" (
   echo.
-  echo   It is NOT the old harness\setup\victory.exe; nothing was
-  echo   overwritten, and config.json now points at this build.
+  echo   It is NOT an older setup\victory.exe; nothing was overwritten,
+  echo   and config.json now points at this build.
   echo.
   echo   What the binary itself prints:
   echo.
   "%EXE%" budget
   echo.
-  echo   Next: double-click harness\START.cmd and choose [1] PLAY.
+  echo   Next: double-click START.cmd in this folder and choose [1] PLAY.
   echo   To prove it again later: run victory.exe budget on that file.
 )
 echo.

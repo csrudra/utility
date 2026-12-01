@@ -141,6 +141,6 @@ jobs:
           $dir = Get-ChildItem harness/setup -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'victory.exe') } | Select-Object -First 1
           $exe = Join-Path $dir.FullName 'victory.exe'
           if (-not (gh release view $tag 2>$null)) {
-            gh release create $tag --title "6 GB / 16 GB edition $tag" --notes "Built from source by the 6 GB edition workflow. See PORTWATCH_BUILD_6GB.md for what is compiled in; 6GB-EDITION.txt records the upstream commit and every patched file's hash."
+            gh release create $tag --title "6 GB / 16 GB edition $tag" --notes "Built from source by the 6 GB edition workflow. See docs/PORTWATCH_BUILD_6GB.md for what is compiled in; 6GB-EDITION.txt records the upstream commit and every patched file's hash."
           }
           gh release upload $tag $exe (Join-Path $dir.FullName '6GB-EDITION.txt') (Join-Path $dir.FullName 'budget.txt') --clobber

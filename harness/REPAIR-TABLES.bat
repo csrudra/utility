@@ -16,7 +16,7 @@ echo   If a build reported "table entries: 1" or "not usable", that
 echo   file is not the one that ships. This restores it and proves it.
 echo.
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0harness\repair-tables.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0repair-tables.ps1"
 set "CODE=%ERRORLEVEL%"
 echo.
 if not "%CODE%"=="0" (

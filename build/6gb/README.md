@@ -63,4 +63,4 @@ Rules for editing an `edits.json`:
   over the working set, the build stops with a message instead of on the card.
 
 The rationale, the budget arithmetic and the limits are in
-[`../../PORTWATCH_BUILD_6GB.md`](../../PORTWATCH_BUILD_6GB.md).
+[`../../docs/PORTWATCH_BUILD_6GB.md`](../../docs/PORTWATCH_BUILD_6GB.md).

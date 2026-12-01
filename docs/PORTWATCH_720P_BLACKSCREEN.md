@@ -6,7 +6,7 @@
 
 ## Bottom line
 
-The available evidence does **not** identify a single root cause for an unspecified black screen. Start by classifying the symptom and collecting a same-scene screenshot plus matching `run-*.log`, `run-*.err.log`, `settings-*.txt`, engine name/commit, Windows build, GPU/VRAM, and RAM. The detailed current review is [`harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md`](harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md).
+The available evidence does **not** identify a single root cause for an unspecified black screen. Start by classifying the symptom and collecting a same-scene screenshot plus matching `run-*.log`, `run-*.err.log`, `settings-*.txt`, engine name/commit, Windows build, GPU/VRAM, and RAM. The detailed current review is [`harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md`](../harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md).
 
 The most useful distinction is:
 
@@ -44,6 +44,6 @@ The earlier version ranked a universal “fix order,” predicted black screens 
 
 ## References
 
-- [`harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md`](harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md) — current code review, fork-specific lighting findings, A/B procedure, and requested evidence.
-- [`harness/README.md`](harness/README.md) — harness behavior and current caveats.
+- [`harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md`](../harness/LIGHTING_AND_BLACKSCREEN_REVIEW.md) — current code review, fork-specific lighting findings, A/B procedure, and requested evidence.
+- [`harness/README.md`](../harness/README.md) — harness behavior and current caveats.
 - [`PORTWATCH_FIX_REPORT.md`](PORTWATCH_FIX_REPORT.md) — dated research survey; not a patch to the renderer.

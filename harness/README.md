@@ -1,5 +1,15 @@
 # GTA VI harness — the ONE launcher (6 GB / 16 GB laptop)
 
+Three files in this folder are the whole interface:
+
+| Double-click | For |
+|---|---|
+| `START.cmd` | play, check the PC, diagnose a black screen, collect a profile — the menu (`[1]`, `[2]`, `[3]`, `[13]`) |
+| `BUILD-6GB.bat` | build the 6 GB / 16 GB edition: the memory limits are compiled in, not exported |
+| `REPAIR-TABLES.bat` | put `..\build\6gb` back when a build says the table is not the shipped one |
+
+Everything else here is a script those three call, or output they produce.
+
 **Start with `START.cmd`.** The launcher offers a menu and remembers configuration, but this is an experimental wrapper: scripts are not Windows-validated in this review, and setup can fail on unsupported hardware, fork drift, or toolchain/network problems. Logs are collected under the configured data folder.
 
 ```
@@ -43,7 +53,7 @@ upstream commit, the patch-table hash, every source file's hash and the budget.
 | why | portwatch-vi.xyz (2026-12-01) lists it at 58.8 % overall, 12.6 fps median (584 testers), and buildwatch.online gives it the highest NVIDIA frame rate it records (21 fps). foxhound scores higher on portwatch (65 %) but its own reports say faces and heads are not drawn. Ours is the only one of the two editions that evicts instead of refusing | the launcher's original fork; its source documents the small-VRAM heuristics |
 
 The whole tables, the arithmetic and the limits are in
-[`../PORTWATCH_BUILD_6GB.md`](../PORTWATCH_BUILD_6GB.md).
+[`../docs/PORTWATCH_BUILD_6GB.md`](../docs/PORTWATCH_BUILD_6GB.md).
 
 Before it compiles anything, `[12]` (and `BUILD-6GB.bat`) runs the same table as a
 dry run — `build-6gb.ps1 -Check` — which takes about a minute and writes nothing.
@@ -53,7 +63,7 @@ not usable … entries: 1"* instead of a 40-minute build that ends in a puzzle a
 counting. A tree left behind by a failed run is detected and replaced rather than
 patched a second time.
 
-If a table is not the shipped one, `REPAIR-TABLES.bat` (repository root) restores
+If a table is not the shipped one, `REPAIR-TABLES.bat` (this folder) restores
 it and proves it: entry count and SHA-256 against `build\6gb\targets.json`, from
 git in a checkout or from GitHub in a ZIP copy. `pull.bat` cannot do this — a git
 pull leaves a locally modified file alone, and a ZIP copy has no `git checkout`.
@@ -76,7 +86,7 @@ install path (`setup\nvidia-6gb\victory.exe`) is detected automatically.
 
 ## First-time setup (4 basic questions; profile selection if needed)
 
-**Build the edition before this wizard** — double-click `..\BUILD-6GB.bat`, or
+**Build the edition before this wizard** — double-click `BUILD-6GB.bat` in this folder, or
 `[12]` from the menu. Both run with `-Install`, which writes the build's path
 into `config.json`, so question 2 below normally does not appear at all.
 
@@ -236,11 +246,13 @@ For a useful diagnosis, export the exact run log/settings and include: (1) wheth
 
 | File | Role |
 |---|---|
-| `START.cmd` | double-click entry point |
+| `START.cmd` | double-click entry point (the launcher menu) |
+| `BUILD-6GB.bat` | double-click: dry run, then build the 6 GB / 16 GB edition into `setup\<target>-6gb\` |
+| `REPAIR-TABLES.bat` | double-click: restore `..\build\6gb` from git or GitHub, verify count and SHA-256 |
 | `..\pull.bat` / `..\pull.ps1` | double-click updater — gets new fixes from GitHub (see "Staying up to date") |
 | `launcher.ps1` | the one launcher (wizard, menu, live stats, AI export) |
 | `TRY-FXCELESS.cmd` / `try-fxce.ps1` | high-risk experimental fork switcher; see the resource warnings above |
-| `collect-profile.ps1` | one zip for an AI helper: hardware, binary manifest, `victory budget`/`config`, API census, shader layout, a frame timeline; paths redacted (see `..\PROFILE_BUNDLE.md`) |
+| `collect-profile.ps1` | one zip for an AI helper: hardware, binary manifest, `victory budget`/`config`, API census, shader layout, a frame timeline; paths redacted (see `..\docs\PROFILE_BUNDLE.md`) |
 | `build-6gb.ps1` | builds the 6 GB / 16 GB edition (`-Target nvidia\|ccs03`): pinned source, patched, verified with `victory budget` |
 | `patch-6gb.ps1` | applies `..\build\6gb\<target>\edits.json` to a source tree (`-Target`, `-Check` reports only) |
 | `setup\nvidia-6gb\` | the default build: `victory.exe`, `6GB-EDITION.txt`, `budget.txt`, `src\`, `logs\` |
