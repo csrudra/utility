@@ -36,6 +36,12 @@
 .PARAMETER Lto
   Also build with thin LTO and one codegen unit (slower build, faster run).
 
+.PARAMETER Check
+  Dry run: download the source if needed, verify every edit against it, print what
+  would change - then stop without writing anything or building. Takes about a
+  minute and answers "is this table still valid for this source?" before a
+  20-60 minute build.
+
 .PARAMETER NoBuild
   Stop after patching (prints the source path).
 
@@ -59,6 +65,7 @@ param(
   [switch]$Measured,
   [switch]$LevelsOnDemand,
   [switch]$Lto,
+  [switch]$Check,
   [switch]$NoBuild,
   [switch]$Force,
   [switch]$Install
@@ -129,10 +136,35 @@ Say '  Memory limits are compiled into the code here, not passed'
 Say '  as environment variables. Expect a long build (20-60 min).'
 Say ''
 
+# The table's identity goes into the log before anything is downloaded. When a
+# build fails, the first question is which table it read; this is the answer.
+$tablePath = Join-Path (Join-Path $repoRoot ('build\6gb\' + $Target)) 'edits.json'
+if (-not (Test-Path $tablePath)) { Fail "Missing patch table: $tablePath" }
+$tableSha = (Get-FileHash -Path $tablePath -Algorithm SHA256).Hash
+$tableEntries = 'unreadable'
+try { $tableEntries = @([System.IO.File]::ReadAllText($tablePath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json).Count } catch { }
+Say ("Table    : {0} entries, sha256 {1}" -f $tableEntries, $tableSha) 'DarkGray'
+if ($tableEntries -is [string]) {
+  Say '  the table is not readable JSON - run with -Check to see why' 'Yellow'
+}
+
 # ---------------------------------------------------------------- 1. source
 $readme = Join-Path $srcDir 'Cargo.toml'
 $sha = Resolve-Commit $repo $Ref
 Say "Upstream : $repo @ $sha" 'DarkGray'
+
+# A tree left behind by a failed run is not safe to patch again: the new file
+# was copied in, so budget.rs exists while lib.rs never got its `pub mod budget;`,
+# and a plain retry fails in exactly the same place. Replace it.
+if (-not $Force -and (Test-Path $readme)) {
+  $halfBudget = Join-Path $srcDir 'crates\victory-core\src\budget.rs'
+  $halfLib = Join-Path $srcDir 'crates\victory-core\src\lib.rs'
+  $halfWired = ((Test-Path $halfLib) -and (Select-String -Path $halfLib -Pattern 'pub mod budget;' -SimpleMatch -Quiet))
+  if ((Test-Path $halfBudget) -and -not $halfWired) {
+    Say '  the tree in place is half-patched (budget.rs without pub mod budget;) - replacing it' 'Yellow'
+    Remove-Item -Path $srcDir -Recurse -Force
+  }
+}
 
 if ($Force -or -not (Test-Path $readme)) {
   if (Test-Path $srcDir) { Remove-Item -Path $srcDir -Recurse -Force }
@@ -167,16 +199,34 @@ $patchArgs = @{ Source = $srcDir; Target = $Target }
 if ($Measured) { $patchArgs.Measured = $true }
 if ($useLevels) { $patchArgs.LevelsOnDemand = $true }
 if ($Lto) { $patchArgs.Lto = $true }
+if ($Check) { $patchArgs.Check = $true }
 & (Join-Path $root 'patch-6gb.ps1') @patchArgs
+$patchCode = $LASTEXITCODE
+
+if ($Check) {
+  if ($patchCode -ne 0) {
+    Fail ("Dry run failed, so nothing would be built (patch-6gb.ps1 exit {0}).`n  The message above says which entry did not match: a stale table, or a source revision the table was not written for." -f $patchCode)
+  }
+  Say ''
+  Say 'DRY RUN OK: every edit in the table matches this source exactly once.' 'Green'
+  Say '  Nothing was written and nothing was built.' 'DarkGray'
+  Say '  Run again without -Check to patch and build.' 'DarkGray'
+  exit 0
+}
 # Post-condition, independent of exit codes: the budget module is in the tree
 # and the crate declares it. A half-patched tree must not be built.
 $budgetFile = Join-Path $srcDir 'crates\victory-core\src\budget.rs'
 $coreLib = Join-Path $srcDir 'crates\victory-core\src\lib.rs'
 $wired = (Test-Path $coreLib) -and (Select-String -Path $coreLib -Pattern 'pub mod budget;' -SimpleMatch -Quiet)
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path $budgetFile) -or -not $wired) {
+if ($patchCode -ne 0 -or -not (Test-Path $budgetFile) -or -not $wired) {
   Fail ('The edits did not apply completely to this source revision, so nothing was built.' +
+        "`n  table             : $tablePath" +
+        "`n  table entries     : $tableEntries (sha256 $tableSha)" +
+        "`n  patch-6gb.ps1     : exit $patchCode" +
         "`n  budget.rs present : $([bool](Test-Path $budgetFile))" +
-        "`n  lib.rs declares it: $wired")
+        "`n  lib.rs declares it: $wired" +
+        "`n  If the line above says something other than '16 edits in the table', the" +
+        "`n  table on disk is stale: delete build\6gb, run pull.bat, build again.")
 }
 
 if ($NoBuild) {

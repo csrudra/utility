@@ -168,6 +168,7 @@ or from PowerShell in `harness\`:
 .\build-6gb.ps1 -Target ccs03         # the CCS03 edition instead
 .\build-6gb.ps1 -LevelsOnDemand       # CCS03 only: + levels on demand, tiles on a full card
 .\build-6gb.ps1 -Lto                  # + thin LTO, one codegen unit (faster run)
+.\build-6gb.ps1 -Check                # dry run: verify every edit, write nothing
 .\build-6gb.ps1 -NoBuild              # patch only, print the source path
 .\build-6gb.ps1 -Force                # download the source again
 .\build-6gb.ps1 -Ref main             # try the current branch tip (may not match)
@@ -175,8 +176,18 @@ or from PowerShell in `harness\`:
 ```
 
 `BUILD-6GB.bat` in the repository root is the same thing without typing:
-double-click it (it passes `-Target nvidia -Measured -Lto -Install`, and
-`BUILD-6GB.bat ccs03` for the other fork).
+double-click it (it never passes `-Force`, because `-Check` writes nothing), and
+`BUILD-6GB.bat ccs03` for the other fork. It always runs the dry run first:
+
+```
+Step 1 of 2: build-6gb.ps1 -Target nvidia -Measured -Lto -Check   ~1 minute
+Step 2 of 2: build-6gb.ps1 -Target nvidia -Measured -Lto -Install  20-60 min
+```
+
+The log names the table it read before it names the source — `Table : 16 entries,
+sha256 …` — because when a build fails, "which table did it read?" is the first
+question and it should be answerable from the log rather than by arithmetic on
+the last three lines.
 
 Requirements: Windows, Rust/cargo (the launcher's auto setup installs it),
 internet for the source archive, and 20–60 minutes. `[12]` asks three questions
@@ -200,6 +211,28 @@ and defaults all of them to yes (measured, LTO, and "build it now" is `n`); the
 5. writes `harness\setup\<target>-6gb\victory.exe`, `budget.txt` and
    `6GB-EDITION.txt` (target, upstream commit, patch-table SHA-256, every source
    file's SHA-256, the budget).
+
+### If the log says `1 applied, 0 already in place, 1 skipped by group`
+
+That is the patcher reporting that the table it read had **one** entry it did not
+recognise, not sixteen it applied. It used to print an `OK:` line for that and
+leave the caller to work out why nothing was built; now the table is validated
+before anything is touched and the run stops with:
+
+```
+FAILED: the patch table is not usable, so no source file was touched.
+  entries: 1
+  - it is one object with an 'edits' property, not a JSON array - older layout, stale
+```
+
+The cause is a stale or half-copied `build\6gb\<target>\edits.json`. Two rules
+follow from it:
+
+- a tree left by a failed run is **replaced**, not patched again — `budget.rs`
+  present without `pub mod budget;` in `lib.rs` means the previous run died
+  halfway, and `-Force`-ing a fresh extract is cheaper than debugging it;
+- `applied + already + skipped + failed` must equal the table's entry count.
+  If it does not, the run exits `3` instead of claiming success.
 
 ### Where the binary comes from if you cannot build it yourself
 

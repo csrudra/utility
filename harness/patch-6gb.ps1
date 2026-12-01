@@ -73,8 +73,48 @@ if ($Lto) { $groups += 'lto' }
 
 # Read as UTF-8 explicitly: Windows PowerShell 5.1's Get-Content -Raw would
 # decode a UTF-8 file without a BOM as ANSI and mangle the anchors.
-$edits = @(([System.IO.File]::ReadAllText($EditsPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json)
-if ($edits.Count -eq 0) { throw "Patch table is empty: $EditsPath" }
+$tableText = [System.IO.File]::ReadAllText($EditsPath, [System.Text.Encoding]::UTF8)
+$tableHash = (Get-FileHash -Path $EditsPath -Algorithm SHA256).Hash
+
+# A table is a JSON array of edit objects. Anything else - one object, an older
+# layout with an 'edits' property, a truncated file - is not "one edit": it is
+# the wrong file. Stop here and print what was read, so the log says
+# "1 entry, expected 16" instead of "1 applied, 1 skipped" and leaving the
+# caller to work out the arithmetic.
+$knownGroups = @('core', 'measured', 'levels', 'lto')
+$tableProblems = @()
+$parsed = $null
+try { $parsed = $tableText | ConvertFrom-Json }
+catch { $tableProblems += "it is not valid JSON: $($_.Exception.Message)" }
+
+$edits = @()
+if ($null -eq $parsed) {
+  if ($tableProblems.Count -eq 0) { $tableProblems += 'the file is empty' }
+} else {
+  $edits = @($parsed)
+  if ($parsed -isnot [System.Array]) {
+    if ($parsed.PSObject -and $parsed.PSObject.Properties['edits']) {
+      $tableProblems += "it is one object with an 'edits' property, not a JSON array - that is an older layout, so this file is stale"
+    } else {
+      $tableProblems += 'it is one object, not a JSON array of edits'
+    }
+  }
+}
+$tableCount = $edits.Count
+if ($tableCount -eq 0 -and $tableProblems.Count -eq 0) { $tableProblems += 'it contains no edits' }
+
+for ($i = 0; $i -lt $tableCount; $i++) {
+  $entry = $edits[$i]
+  $where = "entry $($i + 1)"
+  $group = ''
+  if ($entry.PSObject -and $entry.PSObject.Properties['group']) { $group = [string]$entry.group }
+  if (-not $entry.file) { $tableProblems += "$where has no 'file'" }
+  if (-not $entry.find) { $tableProblems += "$where has no 'find'" }
+  if ($null -eq $entry.replace) { $tableProblems += "$where has no 'replace'" }
+  if (-not $group) { $tableProblems += "$where has no 'group'" }
+  elseif ($knownGroups -notcontains $group) { $tableProblems += "$where has unknown group '$group' (known: $($knownGroups -join ', '))" }
+}
+$tableGroups = @($edits | ForEach-Object { [string]$_.group } | Sort-Object -Unique)
 
 function Read-Utf8([string]$path) {
   return [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
@@ -93,13 +133,40 @@ Write-Host ''
 Write-Host "6 GB edition patches -> $Source" -ForegroundColor Cyan
 Write-Host "  target: $Target" -ForegroundColor DarkGray
 Write-Host "  table: $EditsPath" -ForegroundColor DarkGray
+Write-Host "         $tableCount entries, sha256 $tableHash" -ForegroundColor DarkGray
 Write-Host "  groups: $($groups -join ', ')" -ForegroundColor DarkGray
+
+if ($tableProblems.Count -gt 0) {
+  Write-Host ''
+  Write-Host 'FAILED: the patch table is not usable, so no source file was touched.' -ForegroundColor Red
+  Write-Host "  table  : $EditsPath" -ForegroundColor Red
+  Write-Host "  sha256 : $tableHash" -ForegroundColor Red
+  Write-Host "  entries: $tableCount" -ForegroundColor Red
+  foreach ($problem in $tableProblems) { Write-Host "  - $problem" -ForegroundColor Red }
+  Write-Host ''
+  Write-Host '  Expected: a JSON array of edit objects, each with group/file/find/replace.' -ForegroundColor Yellow
+  Write-Host '  A file that is not one is stale or half-copied. Replace it:' -ForegroundColor Yellow
+  Write-Host '    1) delete the folder build\6gb in the repository' -ForegroundColor Yellow
+  Write-Host '    2) run pull.bat (fetches the current tables)' -ForegroundColor Yellow
+  Write-Host '    3) build again' -ForegroundColor Yellow
+  Write-Host ''
+  exit 2
+}
+
+foreach ($asked in $groups) {
+  if ($tableGroups -notcontains $asked) {
+    Write-Host ("  note: group '{0}' does not occur in this table (has: {1})" -f $asked, ($tableGroups -join ', ')) -ForegroundColor Yellow
+  }
+}
 if ($Check) { Write-Host '  CHECK ONLY - nothing is written' -ForegroundColor Yellow }
 Write-Host ''
 
 $applied = 0
 $already = 0
 $skipped = 0
+$newWritten = 0
+$newSame = 0
+$newList = @()
 $failed = @()
 $touched = @{}
 
@@ -166,17 +233,20 @@ if (Test-Path $NewFiles) {
     $same = (Test-Path $dest) -and ((Get-FileHash $dest -Algorithm SHA256).Hash -eq (Get-FileHash $_.FullName -Algorithm SHA256).Hash)
     if ($same) {
       Write-Host ("  [new   ] {0}  already applied" -f $rel) -ForegroundColor DarkGray
-      $already++
+      $newSame++
+      $newList += "$rel  (already identical)"
     } elseif (-not $Check) {
       $dir = Split-Path -Parent $dest
       if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
       Copy-Item -Path $_.FullName -Destination $dest -Force
       Write-Host ("  [new   ] {0}" -f $rel) -ForegroundColor Green
-      $applied++
+      $newWritten++
+      $newList += "$rel  (written)"
       $touched[$rel] = $true
     } else {
       Write-Host ("  [new   ] {0}  would be written" -f $rel) -ForegroundColor Green
-      $applied++
+      $newWritten++
+      $newList += "$rel  (would be written)"
     }
   }
 }
@@ -192,12 +262,31 @@ if ($failed.Count -gt 0) {
   exit 1
 }
 
+# Every entry in the table must be accounted for exactly once. If the numbers
+# do not add up, something above was skipped without being counted and the run
+# is not trustworthy - say so instead of printing an OK line.
+$accounted = $applied + $already + $skipped + $failed.Count
+if ($accounted -ne $tableCount) {
+  $detail = "({0} applied, {1} already in place, {2} skipped by group, {3} failed)" -f $applied, $already, $skipped, $failed.Count
+  Write-Host ''
+  Write-Host ("FAILED: accounting mismatch - {0} of {1} table entries were accounted for {2}" -f $accounted, $tableCount, $detail) -ForegroundColor Red
+  Write-Host '  Nothing from this run is trustworthy; the source tree is left as it was patched.' -ForegroundColor Red
+  Write-Host ('  table: {0} (sha256 {1})' -f $EditsPath, $tableHash) -ForegroundColor Red
+  Write-Host ''
+  exit 3
+}
+
 $verb = 'applied'
 if ($Check) { $verb = 'would apply' }
-Write-Host "OK: $applied $verb, $already already in place, $skipped skipped by group." -ForegroundColor Green
+Write-Host ("OK: {0} edits in the table - {1} {2}, {3} already in place, {4} skipped by group, {5} failed." -f $tableCount, $applied, $verb, $already, $skipped, $failed.Count) -ForegroundColor Green
+if ($newList.Count -gt 0) {
+  Write-Host ("  new files: {0} {1}, {2} already identical" -f $newWritten, $(if ($Check) { 'would be written' } else { 'written' }), $newSame) -ForegroundColor DarkGray
+  foreach ($f in $newList) { Write-Host "    $f" -ForegroundColor DarkGray }
+}
 if ($touched.Count -gt 0) {
   Write-Host '  files changed:' -ForegroundColor DarkGray
   foreach ($f in ($touched.Keys | Sort-Object)) { Write-Host "    $f" -ForegroundColor DarkGray }
 }
+Write-Host ('  table sha256: {0}' -f $tableHash) -ForegroundColor DarkGray
 Write-Host ''
 exit 0

@@ -45,6 +45,14 @@ upstream commit, the patch-table hash, every source file's hash and the budget.
 The whole tables, the arithmetic and the limits are in
 [`../PORTWATCH_BUILD_6GB.md`](../PORTWATCH_BUILD_6GB.md).
 
+Before it compiles anything, `[12]` (and `BUILD-6GB.bat`) runs the same table as a
+dry run — `build-6gb.ps1 -Check` — which takes about a minute and writes nothing.
+The log opens with the table's identity (`Table : 16 entries, sha256 …`), so a
+stale or half-copied `build\6gb\<target>\edits.json` fails with *"the patch table is
+not usable … entries: 1"* instead of a 40-minute build that ends in a puzzle about
+counting. A tree left behind by a failed run is detected and replaced rather than
+patched a second time.
+
 `pull.bat` fetches the patch tables with the rest of the program files, but it does
 not rebuild: an existing `setup\<target>-6gb\` stays as built until you run `[12]`
 again (the manifest records which commit and patch table it came from, so a
