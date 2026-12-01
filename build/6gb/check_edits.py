@@ -53,6 +53,33 @@ def load_table(folder: pathlib.Path) -> list[dict]:
     return table
 
 
+def check_against_target(name: str, table: list[dict]) -> None:
+    """What targets.json says this table must be.
+
+    A table that parses is not the same as the shipped table: one entry from the
+    other target parses fine and fails much later, in the build. These are the
+    two invariants that catch it - the entry count and the group set.
+    """
+    spec = next((t for t in targets()["targets"] if t["id"] == name), None)
+    if spec is None:
+        sys.exit(f"target {name!r} is not in targets.json")
+    expected = spec.get("expected_entries")
+    if expected and len(table) != expected:
+        sys.exit(
+            f"edits.json for {name} has {len(table)} entries, targets.json expects {expected} "
+            f"- this is not the table that ships (REPAIR-TABLES.bat restores it)"
+        )
+    allowed = set(spec.get("allowed_groups") or [])
+    if allowed:
+        used = {entry["group"] for entry in table}
+        stray = sorted(used - allowed)
+        if stray:
+            sys.exit(
+                f"edits.json for {name} uses groups this target does not: {', '.join(stray)} "
+                f"(allowed: {', '.join(sorted(allowed))}) - another target's table?"
+            )
+
+
 def apply(table: list[dict], root: pathlib.Path, groups: set[str], write: bool) -> dict:
     stats = {"applied": 0, "already": 0, "skipped": 0, "failed": []}
     for entry in table:
@@ -136,6 +163,7 @@ def main() -> int:
     name = args.target or targets()["default"]
     folder = target_dir(name)
     table = load_table(folder)
+    check_against_target(name, table)
     print(f"target: {name}  ({folder.name}/edits.json)")
     print(f"{len(table)} edits in the table; groups: {', '.join(sorted(groups))}")
 

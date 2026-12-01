@@ -53,6 +53,11 @@ not usable … entries: 1"* instead of a 40-minute build that ends in a puzzle a
 counting. A tree left behind by a failed run is detected and replaced rather than
 patched a second time.
 
+If a table is not the shipped one, `REPAIR-TABLES.bat` (repository root) restores
+it and proves it: entry count and SHA-256 against `build\6gb\targets.json`, from
+git in a checkout or from GitHub in a ZIP copy. `pull.bat` cannot do this — a git
+pull leaves a locally modified file alone, and a ZIP copy has no `git checkout`.
+
 `pull.bat` fetches the patch tables with the rest of the program files, but it does
 not rebuild: an existing `setup\<target>-6gb\` stays as built until you run `[12]`
 again (the manifest records which commit and patch table it came from, so a

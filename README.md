@@ -28,6 +28,11 @@ Prefer the menu instead? `harness\START.cmd` → `[12] BUILD 6 GB EDITION` does 
 same work and asks the questions (fork `1` = VIctory-NVIDIA, measured `y`,
 LTO `y`).
 
+If a build stops with **`table entries: 1`** or **"the patch table is not usable"**,
+one file under `build\6gb` is not the one that ships — double-click
+**`REPAIR-TABLES.bat`**, which restores it from git (or GitHub) and prints the
+entry count and SHA-256 of each table before offering to build.
+
 Check for yourself which binary you are running:
 
 ```

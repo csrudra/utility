@@ -143,7 +143,12 @@ if (-not (Test-Path $tablePath)) { Fail "Missing patch table: $tablePath" }
 $tableSha = (Get-FileHash -Path $tablePath -Algorithm SHA256).Hash
 $tableEntries = 'unreadable'
 try { $tableEntries = @([System.IO.File]::ReadAllText($tablePath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json).Count } catch { }
-Say ("Table    : {0} entries, sha256 {1}" -f $tableEntries, $tableSha) 'DarkGray'
+$expectedEntries = 0
+if ($record.PSObject.Properties['expected_entries']) { $expectedEntries = [int]$record.expected_entries }
+Say ("Table    : {0} entries{1}, sha256 {2}" -f $tableEntries, $(if ($expectedEntries -gt 0) { " (expected $expectedEntries)" } else { '' }), $tableSha) 'DarkGray'
+if ($expectedEntries -gt 0 -and ($tableEntries -isnot [string]) -and ($tableEntries -ne $expectedEntries)) {
+  Say ("  this table does not match the one that ships: {0} of {1} entries - REPAIR-TABLES.bat restores it" -f $tableEntries, $expectedEntries) 'Yellow'
+}
 if ($tableEntries -is [string]) {
   Say '  the table is not readable JSON - run with -Check to see why' 'Yellow'
 }
@@ -225,8 +230,9 @@ if ($patchCode -ne 0 -or -not (Test-Path $budgetFile) -or -not $wired) {
         "`n  patch-6gb.ps1     : exit $patchCode" +
         "`n  budget.rs present : $([bool](Test-Path $budgetFile))" +
         "`n  lib.rs declares it: $wired" +
-        "`n  If the line above says something other than '16 edits in the table', the" +
-        "`n  table on disk is stale: delete build\6gb, run pull.bat, build again.")
+        "`n  If the table line above shows a different entry count or the header printed" +
+        "`n  'not usable', the table on disk is not the one that ships:" +
+        "`n  double-click REPAIR-TABLES.bat, then run this again.")
 }
 
 if ($NoBuild) {

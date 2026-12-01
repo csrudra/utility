@@ -5,3 +5,7 @@ harness/config.json
 
 # A 6 GB edition build: source, target dir and logs are large and local.
 build/6gb/.cache/
+
+# python bytecode from tools/ and build/6gb/check_edits.py
+__pycache__/
+*.pyc
