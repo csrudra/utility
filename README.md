@@ -12,8 +12,10 @@ This checkout currently contains two related pieces:
 ## Get the 6 GB edition running (no commands to type)
 
 1. **Double-click `BUILD-6GB.bat`** in this folder.
-   It downloads VIctory-NVIDIA at a fixed commit (`5fabb46e`), applies 16 source
-   edits, compiles it, and checks the result. 20-60 minutes; the window stays
+   It first checks the patch table against the source (about a minute, writes
+   nothing, and names the edit that does not match if one moved), then downloads
+   VIctory-NVIDIA at a fixed commit (`5fabb46e`), applies 16 source edits,
+   compiles, and checks the result. 20-60 minutes for the build; the window stays
    open while it works. If Rust is not installed, the file says so and opens the
    launcher, whose setup installs it — then double-click it again.
 2. When it finishes it prints the path — **that file is the edition**:
