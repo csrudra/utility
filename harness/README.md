@@ -15,6 +15,7 @@
   [10] Quit
   [11] RESOURCE SNAPSHOT  system totals only; no per-switch attribution
   [12] BUILD 6 GB EDITION memory limits compiled into the program
+  [13] COLLECT PROFILE FOR AI card, driver, API census, timeline; no game files
 ```
 
 ## The 6 GB / 16 GB edition — `[12]`
@@ -218,6 +219,7 @@ For a useful diagnosis, export the exact run log/settings and include: (1) wheth
 | `..\pull.bat` / `..\pull.ps1` | double-click updater — gets new fixes from GitHub (see "Staying up to date") |
 | `launcher.ps1` | the one launcher (wizard, menu, live stats, AI export) |
 | `TRY-FXCELESS.cmd` / `try-fxce.ps1` | high-risk experimental fork switcher; see the resource warnings above |
+| `collect-profile.ps1` | one zip for an AI helper: hardware, binary manifest, `victory budget`/`config`, API census, shader layout, a frame timeline; paths redacted (see `..\PROFILE_BUNDLE.md`) |
 | `build-6gb.ps1` | builds the 6 GB / 16 GB edition (`-Target nvidia\|ccs03`): pinned source, patched, verified with `victory budget` |
 | `patch-6gb.ps1` | applies `..\build\6gb\<target>\edits.json` to a source tree (`-Target`, `-Check` reports only) |
 | `setup\nvidia-6gb\` | the default build: `victory.exe`, `6GB-EDITION.txt`, `budget.txt`, `src\`, `logs\` |

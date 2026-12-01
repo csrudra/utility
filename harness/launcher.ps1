@@ -1323,6 +1323,27 @@ function Action-Build6GB {
   Pause-OK
 }
 
+function Action-CollectProfile {
+  Write-Banner
+  Write-Host '--- COLLECT A PROFILE FOR AN AI HELPER ---' -ForegroundColor White
+  Write-Host 'One .zip with what a helper cannot know from here: your card and driver,'
+  Write-Host 'your pagefile, what the binary was built for, the game''s API surface'
+  Write-Host '(which Xbox imports are covered and which are missing), the shader'
+  Write-Host 'container layout, and a frame timeline of one run.'
+  Write-Host ''
+  Write-Host 'No game file, asset, texture, shader binary or save is collected - only'
+  Write-Host 'counts, hashes, function names and timings. Your paths are replaced with'
+  Write-Host '<game>, <install>, <user> before the zip is written.' -ForegroundColor DarkGray
+  Write-Host ''
+  $noRun = (Ask 'Skip the game start (static facts only)? (y/n)' 'n')
+  $slow = (Ask 'Also walk every shader through the translator? Slow, minutes (y/n)' 'n')
+  $params = @{}
+  if ($noRun -match '^(y|yes)$') { $params.NoRun = $true }
+  if ($slow -match '^(y|yes)$') { $params.Translate = $true }
+  & (Join-Path $script:Root 'collect-profile.ps1') @params
+  Pause-OK
+}
+
 function Action-OpenLogs {
   $logDir = Join-Path $script:Cfg.dataDir 'logs'
   New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -1415,8 +1436,9 @@ while ($true) {
   Write-Host '  [10] Quit' -ForegroundColor White
   Write-Host '  [11] RESOURCE SNAPSHOT (system totals only; no per-switch attribution)' -ForegroundColor White
   Write-Host '  [12] BUILD 6 GB EDITION (memory limits compiled into the program)' -ForegroundColor White
+  Write-Host '  [13] COLLECT PROFILE FOR AI (card, driver, API census, timeline; no game files)' -ForegroundColor White
   Write-Host ''
-  $choice = Ask-Number 'What do you want to do' 1 1 12
+  $choice = Ask-Number 'What do you want to do' 1 1 13
   switch ($choice) {
     1 { Action-Play }
     2 { Action-CheckPC }
@@ -1430,5 +1452,6 @@ while ($true) {
     10 { Write-Host 'Bye!' -ForegroundColor Cyan; exit 0 }
     11 { Action-ResourceTracker }
     12 { Action-Build6GB; $config = Load-Config; $script:Cfg = $config }
+    13 { Action-CollectProfile }
   }
 }
