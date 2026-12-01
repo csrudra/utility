@@ -1336,9 +1336,11 @@ function Action-CollectProfile {
   Write-Host '<game>, <install>, <user> before the zip is written.' -ForegroundColor DarkGray
   Write-Host ''
   $noRun = (Ask 'Skip the game start (static facts only)? (y/n)' 'n')
+  $tree = (Ask 'Also record the game folder structure (paths and sizes only)? (y/n)' 'y')
   $slow = (Ask 'Also walk every shader through the translator? Slow, minutes (y/n)' 'n')
   $params = @{}
   if ($noRun -match '^(y|yes)$') { $params.NoRun = $true }
+  if ($tree -match '^(y|yes)$') { $params.Tree = $true }
   if ($slow -match '^(y|yes)$') { $params.Translate = $true }
   & (Join-Path $script:Root 'collect-profile.ps1') @params
   Pause-OK

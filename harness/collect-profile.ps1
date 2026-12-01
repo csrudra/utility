@@ -21,6 +21,9 @@
     timeline.txt       a frame-by-frame timeline of GPU work (engine's own)
     shader-census.csv  per-shader instruction mix (engine's own)
     victory-*.log      the fork's own log of the run
+    highlights.txt     the lines worth reading, pulled out of the log
+    game-tree.csv      the game folder's structure (with -Tree): paths, sizes
+    game-tree-summary.md  counts and bytes per extension, biggest files
     README-FIRST.txt   what is inside and what was removed
 
   Names are redacted before anything is written to the zip: your game path,
@@ -45,6 +48,10 @@
   Also walk every shader through the translator and record what it cannot
   handle (slow: minutes, once per build).
 
+.PARAMETER Tree
+  Also walk the game folder and record its structure - paths, sizes, counts,
+  container-looking files - via collect-tree.ps1. Metadata only, no content.
+
 .PARAMETER OutDir
   Where the zip goes. Default: the launcher's exports folder.
 
@@ -58,6 +65,7 @@ param(
   [int]$Minutes = 0,
   [switch]$NoRun,
   [switch]$Translate,
+  [switch]$Tree,
   [string]$OutDir
 )
 
@@ -178,12 +186,20 @@ if ($Translate) {
   if (-not $tr) { $tr = "(no output from 'victory translate')" }
   $tr | Set-Content (Join-Path $stage 'translate.txt') -Encoding UTF8
 }
+if ($Tree) {
+  Say '  the game folder''s structure (paths and sizes, no content)...' 'DarkGray'
+  & (Join-Path $root 'collect-tree.ps1') -Folder $gameFolder -OutDir $stage | Out-Null
+}
 
 # -------------------------------------------------------------------- run ---
 if (-not $NoRun) {
   Say 'STEP 4/5  one instrumented run - play normally, then quit the game...' 'Cyan'
   $timeline = Join-Path $stage 'timeline.txt'
   $censusCsv = Join-Path $stage 'shader-census.csv'
+  # The engine writes every line, colourless, to this file (VICTORY_LOG_FILE):
+  # cleaner than scraping a console pipe, and it cannot be mixed up with the
+  # launcher's own output.
+  $env:VICTORY_LOG_FILE = (Join-Path $stage 'victory-engine.log')
   $env:VICTORY_TIMELINE = $timeline
   $env:VICTORY_TIMELINE_AT = '10'
   $env:VICTORY_TIMELINE_FRAMES = '3'
@@ -203,7 +219,7 @@ if (-not $NoRun) {
     $proc.WaitForExit()
   }
   Say ("  run over after {0:n0} s" -f ((Get-Date) - $started).TotalSeconds) 'DarkGray'
-  foreach ($name in @('VICTORY_TIMELINE', 'VICTORY_TIMELINE_AT', 'VICTORY_TIMELINE_FRAMES', 'VICTORY_SHADER_CENSUS')) {
+  foreach ($name in @('VICTORY_TIMELINE', 'VICTORY_TIMELINE_AT', 'VICTORY_TIMELINE_FRAMES', 'VICTORY_SHADER_CENSUS', 'VICTORY_LOG_FILE')) {
     Remove-Item -Path ("Env:" + $name) -ErrorAction SilentlyContinue
   }
   # The fork's own log, which carries its memory lines.
@@ -219,6 +235,34 @@ if (-not $NoRun) {
 } else {
   Say 'STEP 4/5  skipped (-NoRun)' 'DarkGray'
 }
+
+# -------------------------------------------------------------- highlights --
+# The log is a mess because eighty lines every five seconds are frame
+# statistics. These are the lines a reader wants first, and the counts that say
+# whether the log lost any (the writer drops lines rather than stalling a frame).
+$interesting = 'WARN|ERROR|device lost|device removed|out of memory|evict|budget|dropped|missing|fail|refus|reset|dlss|streamline|framegen|frame gen|no room'
+$highlights = New-Object System.Collections.Generic.List[string]
+$highlights.Add('# Lines worth reading first')
+$highlights.Add('')
+$highlights.Add('Pulled out by collect-profile.ps1; the full log is next to this file.')
+$highlights.Add('')
+Get-ChildItem $stage -File | Where-Object { $_.Extension -in '.log', '.txt' } | ForEach-Object {
+  $name = $_.Name
+  $hits = @(Select-String -LiteralPath $_.FullName -Pattern $interesting -ErrorAction SilentlyContinue)
+  $total = (Get-Content -LiteralPath $_.FullName -ErrorAction SilentlyContinue | Measure-Object -Line).Lines
+  if ($hits.Count -gt 0 -or $total -gt 0) {
+    $highlights.Add(("## {0}: {1} lines, {2} matching" -f $name, $total, $hits.Count))
+    $highlights.Add('')
+    $shown = 0
+    foreach ($hit in $hits) {
+      if ($shown -ge 120) { $highlights.Add(('- ... and {0} more matching lines' -f ($hits.Count - $shown))); break }
+      $highlights.Add(('- ' + $hit.Line.Trim()))
+      $shown++
+    }
+    $highlights.Add('')
+  }
+}
+$highlights | Set-Content (Join-Path $stage 'highlights.txt') -Encoding UTF8
 
 # --------------------------------------------------------------- redaction --
 Say 'STEP 5/5  removing your paths, then packing...' 'Cyan'
@@ -254,6 +298,10 @@ $readme = @(
   'binary, no save. Only counts, hashes, function names and timings - what the',
   'emulator itself prints in its log. Paths were replaced with <game>,',
   '<game-folder>, <install>, <user>, <repo>, <data>.',
+  '',
+  'highlights.txt is the log with the noise removed (warnings, errors, memory,',
+  'device, DLSS lines), pulled out by the collector. digest.md/json are written',
+  'later by tools\logdigest.py, which turns every line into a structured event.',
   '',
   'Missing files mean a step did not run: timeline.txt only appears if the run',
   'lasted past VICTORY_TIMELINE_AT (10 s) and presented; translate.txt only with',

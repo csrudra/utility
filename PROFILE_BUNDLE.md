@@ -22,10 +22,28 @@ it in one file, without you sending anything copyrighted.
 | `translate.txt` | `victory translate <game> --list` | which shaders the translator cannot handle yet — the family that produces missing heads and faces |
 | `timeline.txt` | `VICTORY_TIMELINE` on a run | a frame-by-frame timeline of GPU work, written by the engine itself |
 | `shader-census.csv` | `VICTORY_SHADER_CENSUS` on a run | per-shader instruction mix |
+| `victory-engine.log` | `VICTORY_LOG_FILE` on the run | every engine line, colourless, in one file — not scraped from a console pipe |
 | `victory-*.log` | the fork's own log | its memory lines, the DXGI budget it got, device creation, DLSS/Streamline state |
+| `highlights.txt` | the collector | the warnings, errors and memory/device/DLSS lines, pulled out of the log so you can see them without reading 80 statistics lines every five seconds |
+| `game-tree.csv`, `game-tree-summary.md/json` | `collect-tree.ps1` (`-Tree`) | the game folder's structure: relative paths, sizes, bytes per extension, biggest files, depth — see `GAME_TREE.md` |
 
 `translate.txt` is opt-in (`-Translate`, or "yes" to the slow question): it walks
-every shader once and takes minutes. Everything else is seconds plus one run.
+every shader once and takes minutes. The tree is asked for by the launcher
+(`-Tree`); the collector itself only walks the folder when told to, so a plain
+`collect-profile.ps1` stays fast. Everything else is seconds plus one run.
+
+The bundle also carries `digest.md` / `digest.json` / `digest.jsonl` once
+`tools\logdigest.py` has run over it:
+
+```
+python3 tools/logdigest.py <the-unzipped-bundle>
+```
+
+That turns every log line into a structured event and writes the readable part:
+what broke (deduplicated), numbers that moved (frame ms, draws, lists, tables,
+texture MB, with min/p50/max), what to read first, and how many lines the log
+itself dropped. Unknown files (a timeline, a CSV) are kept as `raw` lines instead
+of being lost.
 
 ## What it does not collect, and why
 
