@@ -194,6 +194,24 @@ internet for the source archive, and 20–60 minutes. The script:
    `6GB-EDITION.txt` (target, upstream commit, patch-table SHA-256, every source
    file's SHA-256, the budget).
 
+### Where the binary comes from if you cannot build it yourself
+
+`.github/workflows/build-6gb.yml` runs this same `harness/build-6gb.ps1` on a
+Windows runner and uploads the result, so the edition can be downloaded instead
+of compiled:
+
+- the `tables` job first re-applies both patch tables to the pinned upstreams
+  (fast, catches a moved anchor before a 40-minute build);
+- the `build` job runs the script, prints `victory budget` and the manifest into
+  the run summary, and uploads `victory.exe`, `6GB-EDITION.txt` and `budget.txt`
+  as an artifact;
+- a tag `v*` also attaches those three files to a release, which is the
+  download link to hand out.
+
+This is also the honest way to answer "does it compile": nothing in this
+repository claims the patch builds until that job is green. It is the same
+script, the same table and the same pinned commit a user's `[12]` runs.
+
 `-Install` (what menu `[12]` passes) also points `config.json` at the new
 executable with the engine its `targets.json` record names (`nvidia` or `ccs03`).
 
