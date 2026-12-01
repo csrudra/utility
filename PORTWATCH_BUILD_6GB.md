@@ -196,9 +196,18 @@ internet for the source archive, and 20–60 minutes. The script:
 
 ### Where the binary comes from if you cannot build it yourself
 
-`.github/workflows/build-6gb.yml` runs this same `harness/build-6gb.ps1` on a
-Windows runner and uploads the result, so the edition can be downloaded instead
-of compiled:
+`ci/build-6gb.yml` runs this same `harness/build-6gb.ps1` on a Windows runner and
+uploads the result, so the edition can be downloaded instead of compiled. It
+lives in `ci/` rather than `.github/workflows/` because the automation that wrote
+this repository had no permission to create workflow files; installing it is one
+copy:
+
+```powershell
+mkdir .github\workflows -Force
+copy ci\build-6gb.yml .github\workflows\build-6gb.yml
+```
+
+Then, once, or on any push that touches `build/6gb` or `harness`:
 
 - the `tables` job first re-applies both patch tables to the pinned upstreams
   (fast, catches a moved anchor before a 40-minute build);
