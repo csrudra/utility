@@ -47,7 +47,7 @@ So this edition puts the numbers in the **code**:
 - `victory budget` prints the table, so a build that lost its patch is caught
   before it is installed.
 
-`build/6gb/<target>/edits.json` is the patch table (15 edits for VIctory-NVIDIA,
+`build/6gb/<target>/edits.json` is the patch table (16 edits for VIctory-NVIDIA,
 20 for CCS03, each with an exact anchor, a reason, and a marker),
 `harness/patch-6gb.ps1` applies one and `harness/build-6gb.ps1` downloads,
 patches, builds and verifies. `build/6gb/targets.json` names the upstreams.
@@ -174,8 +174,14 @@ or from PowerShell in `harness\`:
 .\build-6gb.ps1 -Ref <commit>         # pin another commit
 ```
 
+`BUILD-6GB.bat` in the repository root is the same thing without typing:
+double-click it (it passes `-Target nvidia -Measured -Lto -Install`, and
+`BUILD-6GB.bat ccs03` for the other fork).
+
 Requirements: Windows, Rust/cargo (the launcher's auto setup installs it),
-internet for the source archive, and 20–60 minutes. The script:
+internet for the source archive, and 20–60 minutes. `[12]` asks three questions
+and defaults all of them to yes (measured, LTO, and "build it now" is `n`); the
+`.bat` answers measured and LTO yes without asking. The script:
 
 1. resolves the upstream to a **commit hash** and downloads that archive
    (`codeload.github.com/.../zip/<sha>`) — never a moving branch tip. The default
@@ -183,7 +189,8 @@ internet for the source archive, and 20–60 minutes. The script:
    `nvidia` → `5fabb46e`, `ccs03` → `a00b2f79`, both 2026-12-01). `-Ref main`
    tries the current branch tip instead, and if an anchor has moved the build
    stops;
-2. applies `build/6gb/<target>/edits.json` (15 edits for NVIDIA, 20 for CCS03).
+2. applies `build/6gb/<target>/edits.json` (16 edits for NVIDIA — 14 `core`, 1
+   `measured`, 1 `lto`; 20 for CCS03 — 17 `core`, 2 `levels`, 1 `lto`).
    An anchor that does not match exactly once is a **failure**: no guessing, no
    partial patch;
 3. builds `cargo build --release -p victory` into
@@ -342,7 +349,7 @@ launcher's behavioural switches; it simply gets no memory numbers from it.
 | File | Role |
 |---|---|
 | `build/6gb/targets.json` | the targets: repo, branch, verified commit, workdir, exe, cargo arguments, verification, engine |
-| `build/6gb/nvidia/edits.json` | the VIctory-NVIDIA table: 15 edits, each with anchor, replacement, reason, marker |
+| `build/6gb/nvidia/edits.json` | the VIctory-NVIDIA table: 16 edits (14 `core`, 1 `measured`, 1 `lto`), each with anchor, replacement, reason, marker |
 | `build/6gb/nvidia/new-files/crates/victory-core/src/budget.rs` | the compiled budget, its compile-time checks, `victory budget` output |
 | `build/6gb/ccs03/edits.json`, `build/6gb/ccs03/new-files/` | the same for CCS03 (20 edits) |
 | `build/6gb/check_edits.py` | maintainer check: anchors, idempotency, optional Rust parse (`--target`) |
