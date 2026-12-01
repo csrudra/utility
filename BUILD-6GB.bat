@@ -61,11 +61,12 @@ if errorlevel 1 (
   echo  ================================================================
   echo.
   echo   Read the "table:" line above. It must say 16 entries.
-  echo   If it says 1, or the table is unreadable, that file is stale:
+  echo   If it says 1, or the table is "not usable", that file is not
+  echo   the one that ships:
   echo.
-  echo     1^) delete the folder  build\6gb  in this repository
-  echo     2^) run  pull.bat  ^(it fetches the current tables^)
-  echo     3^) double-click this file again
+  echo     1^) close this window
+  echo     2^) double-click  REPAIR-TABLES.bat  ^(same folder as this file^)
+  echo     3^) it restores the table and offers to build again
   echo.
   echo   If the table says 16 entries but an edit does not match, the
   echo   upstream source moved: copy the last screen into the chat.

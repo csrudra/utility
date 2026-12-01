@@ -116,6 +116,42 @@ for ($i = 0; $i -lt $tableCount; $i++) {
 }
 $tableGroups = @($edits | ForEach-Object { [string]$_.group } | Sort-Object -Unique)
 
+# What the target says its table should look like. build\6gb\targets.json is the
+# one place that knows: how many entries, which groups this target uses, and the
+# SHA-256 of the copy this repository ships. Without this, a table with one entry
+# from the other target validates fine and the build fails much later, far from
+# the cause.
+$targetSpec = $null
+$targetsPath = Join-Path $repoRoot 'build\6gb\targets.json'
+if (Test-Path $targetsPath) {
+  try {
+    $spec = ([System.IO.File]::ReadAllText($targetsPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+    $targetSpec = @($spec.targets) | Where-Object { $_.id -eq $Target } | Select-Object -First 1
+  } catch { $targetSpec = $null }
+}
+$tableWarnings = @()
+if ($targetSpec) {
+  $expectedEntries = 0
+  if ($targetSpec.PSObject.Properties['expected_entries']) { $expectedEntries = [int]$targetSpec.expected_entries }
+  if ($expectedEntries -gt 0 -and $tableCount -ne $expectedEntries) {
+    $tableProblems += ("it has {0} entries, but target '{1}' expects {2}" -f $tableCount, $Target, $expectedEntries)
+  }
+  $allowedGroups = @()
+  if ($targetSpec.PSObject.Properties['allowed_groups']) { $allowedGroups = @($targetSpec.allowed_groups) }
+  if ($allowedGroups.Count -gt 0) {
+    foreach ($tableGroup in $tableGroups) {
+      if ($allowedGroups -notcontains $tableGroup) {
+        $tableProblems += ("it contains group '{0}', which target '{1}' does not use (allowed: {2}) - so this is another target's table, or it was edited" -f $tableGroup, $Target, ($allowedGroups -join ', '))
+      }
+    }
+  }
+  $expectedHash = ''
+  if ($targetSpec.PSObject.Properties['table_sha256']) { $expectedHash = [string]$targetSpec.table_sha256 }
+  if ($expectedHash -and ($expectedHash.ToLowerInvariant() -ne $tableHash.ToLowerInvariant())) {
+    $tableWarnings += ("this table differs from the copy the repository ships (expected sha256 {0})" -f $expectedHash.ToUpperInvariant())
+  }
+}
+
 function Read-Utf8([string]$path) {
   return [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
 }
@@ -145,10 +181,10 @@ if ($tableProblems.Count -gt 0) {
   foreach ($problem in $tableProblems) { Write-Host "  - $problem" -ForegroundColor Red }
   Write-Host ''
   Write-Host '  Expected: a JSON array of edit objects, each with group/file/find/replace.' -ForegroundColor Yellow
-  Write-Host '  A file that is not one is stale or half-copied. Replace it:' -ForegroundColor Yellow
-  Write-Host '    1) delete the folder build\6gb in the repository' -ForegroundColor Yellow
-  Write-Host '    2) run pull.bat (fetches the current tables)' -ForegroundColor Yellow
-  Write-Host '    3) build again' -ForegroundColor Yellow
+  Write-Host '' -ForegroundColor Yellow
+  Write-Host '  FIX: double-click REPAIR-TABLES.bat in the repository root.' -ForegroundColor Yellow
+  Write-Host '  It restores build\6gb from git (or from GitHub when this is a ZIP copy),' -ForegroundColor Yellow
+  Write-Host '  then prints the entry count and SHA-256 of each table.' -ForegroundColor Yellow
   Write-Host ''
   exit 2
 }
@@ -157,6 +193,11 @@ foreach ($asked in $groups) {
   if ($tableGroups -notcontains $asked) {
     Write-Host ("  note: group '{0}' does not occur in this table (has: {1})" -f $asked, ($tableGroups -join ', ')) -ForegroundColor Yellow
   }
+}
+foreach ($warning in $tableWarnings) {
+  Write-Host ("  note: {0}" -f $warning) -ForegroundColor Yellow
+  Write-Host '        this is expected only if you edited the table yourself;' -ForegroundColor DarkGray
+  Write-Host '        REPAIR-TABLES.bat in the repository root restores the shipped copy.' -ForegroundColor DarkGray
 }
 if ($Check) { Write-Host '  CHECK ONLY - nothing is written' -ForegroundColor Yellow }
 Write-Host ''

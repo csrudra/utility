@@ -225,8 +225,22 @@ FAILED: the patch table is not usable, so no source file was touched.
   - it is one object with an 'edits' property, not a JSON array - older layout, stale
 ```
 
-The cause is a stale or half-copied `build\6gb\<target>\edits.json`. Two rules
-follow from it:
+The cause is a `build\6gb\<target>\edits.json` that is not the shipped one — stale,
+half-copied, or another target's. `targets.json` now records what each table must
+be (`expected_entries`, `allowed_groups`, `table_sha256`), so the guard names the
+disagreement instead of leaving arithmetic:
+
+```
+FAILED: the patch table is not usable, so no source file was touched.
+  entries: 1
+  - it has 1 entries, but target 'nvidia' expects 16
+  - it contains group 'levels', which target 'nvidia' does not use
+FIX: double-click REPAIR-TABLES.bat in the repository root.
+```
+
+`REPAIR-TABLES.bat` restores `build\6gb` with `git checkout` in a checkout, or by
+downloading the file from `raw.githubusercontent.com` in a ZIP copy, then verifies
+the count and group set and offers to build. Two rules follow from it:
 
 - a tree left by a failed run is **replaced**, not patched again — `budget.rs`
   present without `pub mod budget;` in `lib.rs` means the previous run died

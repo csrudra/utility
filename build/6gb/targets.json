@@ -1,6 +1,6 @@
 {
   "default": "nvidia",
-  "note": "One record per upstream the 6 GB / 16 GB edition can be built from. `verified_commit` is the tree every anchor in <id>/edits.json was matched against exactly once; build-6gb.ps1 builds it unless -Ref says otherwise.",
+  "note": "One record per upstream the 6 GB / 16 GB edition can be built from. `verified_commit` is the tree every anchor in <id>/edits.json was matched against exactly once; build-6gb.ps1 builds it unless -Ref says otherwise. `expected_entries`, `allowed_groups` and `table_sha256` describe the exact <id>/edits.json this repository ships: patch-6gb.ps1 refuses a table with a different entry count or a group the target does not use, and warns when the hash differs (a locally edited table).",
   "targets": [
     {
       "id": "nvidia",
@@ -10,12 +10,27 @@
       "branch": "main",
       "verified_commit": "5fabb46eaf6ed8771321787f8871051abde69b9b",
       "verified_at": "2026-12-01",
-      "why": "The build the PortWatch lab ranks highest for NVIDIA (58.8% overall, 580 testers, 12.6 fps median) and the only one with an explicit memory-separation model: a VRAM budget every other card line is a share of, plus eviction sweeps. Capping the budget is one decision, not four.",
+      "why": "The build the PortWatch lab ranks highest for NVIDIA (58.8% overall, 584 testers, 12.6 fps median) and the only one with an explicit memory-separation model: a VRAM budget every other card line is a share of, plus eviction sweeps. Capping the budget is one decision, not four.",
       "workdir": "setup/nvidia-6gb",
       "exe": "setup/nvidia-6gb/victory.exe",
-      "build_args": ["build", "--release", "-p", "victory"],
-      "verify_args": ["budget"],
-      "launch": "play"
+      "build_args": [
+        "build",
+        "--release",
+        "-p",
+        "victory"
+      ],
+      "verify_args": [
+        "budget"
+      ],
+      "launch": "play",
+      "expected_entries": 16,
+      "allowed_groups": [
+        "core",
+        "lto",
+        "measured"
+      ],
+      "table_sha256": "7b0cb90f3f8659bb90193b9eeb37c61b436cb8b37249f870d86cd17546894608",
+      "table_verified_at": "2026-12-01"
     },
     {
       "id": "ccs03",
@@ -28,9 +43,24 @@
       "why": "The launcher's original default and the fork whose source documents its small-VRAM heuristics (68% texture share, 1 GiB floors). Kept as the second target; it has no residency eviction, so its ceiling is a refusal line.",
       "workdir": "setup/ccs03-6gb",
       "exe": "setup/ccs03-6gb/victory.exe",
-      "build_args": ["build", "--release", "-p", "victory"],
-      "verify_args": ["budget"],
-      "launch": "run"
+      "build_args": [
+        "build",
+        "--release",
+        "-p",
+        "victory"
+      ],
+      "verify_args": [
+        "budget"
+      ],
+      "launch": "run",
+      "expected_entries": 20,
+      "allowed_groups": [
+        "core",
+        "levels",
+        "lto"
+      ],
+      "table_sha256": "41a54c9ea844b01cec12f3b93a98da0c564813422f6fe7c9c904e4b369cf5634",
+      "table_verified_at": "2026-12-01"
     }
   ]
 }
