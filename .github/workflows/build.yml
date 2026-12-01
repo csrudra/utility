@@ -1,0 +1,72 @@
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'agent-archive/build/6gb/**'
+      - 'agent-archive/harness/build-6gb.ps1'
+      - 'agent-archive/harness/patch-6gb.ps1'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: VICTORY 6GB VRAM build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build with the 6 GB / 16 GB settings compiled in
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = 'agent-archive/harness/setup/nvidia-6gb'
+          ./agent-archive/harness/build-6gb.ps1 -Target nvidia -Measured -Lto
+          if ($LASTEXITCODE -ne 0) { throw "build-6gb.ps1 exited $LASTEXITCODE" }
+          $exe = Join-Path $dir 'victory.exe'
+          if (-not (Test-Path $exe)) { throw "no executable at $exe" }
+          $budget = (& $exe budget) -join "`n"
+          Write-Output $budget
+          if ($budget -notmatch '6 GB / 16 GB edition') {
+            throw 'the executable did not report the 6 GB / 16 GB edition'
+          }
+          $licence = Join-Path $dir 'src/LICENSE'
+          if (Test-Path $licence) { Copy-Item $licence (Join-Path $dir 'LICENSE-GPL-3.0.txt') -Force }
+
+      - name: Publish to Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = 'agent-archive/harness/setup/nvidia-6gb'
+          $manifest = Get-Content (Join-Path $dir '6GB-EDITION.txt') -Raw
+          $commit = (($manifest -split "`n") | Where-Object { $_ -like 'upstream_commit=*' } | Select-Object -First 1)
+          $commit = ($commit -replace 'upstream_commit=', '').Trim()
+          $notes = @(
+            "Built by GitHub Actions from trustno1-coder/VIctory-NVIDIA at $commit,"
+            'with the 6 GB VRAM / 16 GB RAM settings compiled in.'
+            ''
+            'License: GPL-3.0 (attached as LICENSE-GPL-3.0.txt).'
+            'Source: this repository (agent-archive/build/6gb/nvidia/edits.json) plus the upstream commit above.'
+          ) -join "`n"
+          $tag = "v6gb-${{ github.run_number }}"
+          $exeAsset = "$(Join-Path $dir 'victory.exe')#victory.exe"
+          gh release create $tag --title 'VICTORY 6GB VRAM build' --notes $notes --latest `
+            $exeAsset `
+            (Join-Path $dir '6GB-EDITION.txt') `
+            (Join-Path $dir 'budget.txt')
+          if (Test-Path (Join-Path $dir 'LICENSE-GPL-3.0.txt')) {
+            gh release upload $tag (Join-Path $dir 'LICENSE-GPL-3.0.txt') --clobber
+          }
