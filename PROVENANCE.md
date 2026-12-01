@@ -9,7 +9,7 @@ unverified), **wrong** (things I stated and later corrected).
 
 | Source | Pinned at | Role |
 |---|---|---|
-| `trustno1-coder/VIctory-NVIDIA` | `5fabb46eaf6e` (`main`, 2026-12-01) | **the base that is built**: 356 `.rs`, 11 crates + `xtask`. Every one of the 16 edits in `build/6gb/nvidia/edits.json` is anchored in this tree. |
+| `trustno1-coder/VIctory-NVIDIA` | `5fabb46eaf6e` (`main`, 2026-12-01) | **the base that is built**: 356 `.rs`, 11 crates + `xtask`. Every one of the 17 edits in `build/6gb/nvidia/edits.json` is anchored in this tree. |
 | `JozefDeTremmerie/CCS03` | `a00b2f79bf3f` (branch `ccs03`) | second target, 20 edits in `build/6gb/ccs03/edits.json`. Note: `main` has moved on (`4e17478b`); the pin is an older commit on the `ccs03` branch, which is fine because the build downloads by SHA. |
 | `ImTaneax/VIctory-RTX3050-4gb` | `add7c0919ce3` (`main`, downloaded 2026-12-01 07:57Z) | **read only.** 261 `.rs`. Its `bench/nightlog.md` is the only A/B log on 4 GB / 16 GB hardware; one of its settings is compiled in by `-Measured`. No file of its is copied here. |
 | `OBERON-gg/miranda` | `24378dd0fcbd` (2026-12-01) | **read only, not used.** 260 `.rs`; its repository description is word-for-word VIctory-NVIDIA's, so it is an older snapshot of it plus "crash fixes" per buildwatch. Nothing from it is in this edition. |
@@ -78,7 +78,7 @@ Each of these is a quote from a source above, with the file it lives in:
   what the edition caps at.
 - 1920 × 1080 = 2.07 Mpx against 2560 × 1440 = 3.69 Mpx → 44 % fewer pixels in
   the scene pass.
-- 16 edits (15 `core`, 1 `measured`), each anchor occurring exactly once, second
+- 17 edits (15 `core`, 1 `measured`, 1 `lto`), each anchor occurring exactly once, second
   pass changing nothing, patched Rust parsing without errors (tree-sitter — a
   syntax parser, not `rustc`).
 - `tools/logdigest.py` verified against a synthetic tracing log: dedupe, series
@@ -102,11 +102,15 @@ Each of these is a quote from a source above, with the file it lives in:
 | "the best NVIDIA build on portwatch" | false: **foxhound scores 65 %** against 58.8 %, and both buildwatch and portwatch put mandy/hyphen/miranda above it on some axis. The defensible claim is the narrow one: near the top on both boards, **highest NVIDIA frame rate buildwatch records (21 fps)**, and the only one of these with an eviction-based memory model | this commit, in three documents |
 | "portwatch's 12.6 fps is what you should expect" | that is 1440p upscaled to 4K with no frame generation; a 6 GB laptop at Series S is not that scene | stated here; the docs now say it is the board's protocol |
 | "it ships a profile with issue numbers" (implying I checked them) | the numbers are comments in the source; I never opened an issue | stated here |
+| "your `build\6gb\nvidia\edits.json` is stale / half-copied, and holds one entry from the other target" | **the file was correct all along.** Windows PowerShell 5.1's `ConvertFrom-Json` writes a JSON array to the pipeline as a *single* object, so `@( <text> | ConvertFrom-Json )` produced a one-element list whose only element was the whole 16-entry array; `$e.group` on it enumerated the array and the group test skipped it. `patch-6gb.ps1` reported `1 applied, 1 skipped` from that, and my count line in `build-6gb.ps1` repeated the mistake (`1 entries` next to `16 entries` from the other file, same hash). The user's file was never modified; only its line endings differed, which made the raw hash differ too | this commit: count after assignment, not after the pipeline; hashes compared with CRLF normalised |
+| "the NVIDIA table is complete" | **it was missing `pub mod budget;`.** `budget.rs` was copied into the tree while `lib.rs` never declared it, so `main.rs`'s `victory_core::budget::print_summary()` could not compile and the edition's numbers could never take effect. Anchors, idempotence and syntax all passed; nothing checked that the table *wires* the module it ships | this commit: 17th edit, plus a wiring invariant in `check_edits.py` and a post-patch check that already refused to install |
 
 ## 6. Never verified at all
 
 - **It compiles.** No Rust toolchain and no Windows SDK here; tree-sitter only
-  parses.
+  parses. The first real Windows run of the table (2026-12-01) got as far as
+  patching and then failed the wiring check, which is how the missing
+  `pub mod budget;` was found — the table had never been near a compiler.
 - **It runs.** No PowerShell here either; the scripts parse, they have not been
   executed.
 - **That a 6 GB card's real DXGI budget matches the 84 % extrapolation.**

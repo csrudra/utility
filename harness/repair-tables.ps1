@@ -38,6 +38,15 @@ $specPath = Join-Path $root 'build\6gb\targets.json'
 function Say([string]$text, [string]$colour = 'White') { Write-Host $text -ForegroundColor $colour }
 function Fail([string]$text) { Write-Host ''; Write-Host "FAILED: $text" -ForegroundColor Red; Write-Host ''; exit 1 }
 
+function Get-TextSha256([string]$path) {
+  # A table's identity must not depend on the checkout's line endings: a Windows
+  # git checkout of an LF file has a different raw SHA-256 for identical content.
+  # Hash the text with CRLF normalised to LF, so it matches build\6gb\targets.json.
+  $text = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8).Replace("`r`n", "`n")
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try { $bytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($text)) } finally { $sha.Dispose() }
+  return ([System.BitConverter]::ToString($bytes)).Replace('-', '')
+}
 function Get-TableInfo([string]$path) {
   $info = [PSCustomObject]@{
     exists  = $false
@@ -48,7 +57,7 @@ function Get-TableInfo([string]$path) {
   }
   if (-not (Test-Path $path)) { $info.problem = 'missing'; return $info }
   $info.exists = $true
-  $info.hash = (Get-FileHash -Path $path -Algorithm SHA256).Hash
+  $info.hash = Get-TextSha256 $path
   try {
     $text = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
     $parsed = $text | ConvertFrom-Json
@@ -81,6 +90,11 @@ function Test-Table([object]$target, [object]$info) {
         $reasons += ("group '{0}' does not belong to this target" -f $g)
       }
     }
+  }
+  $expectedHash = ''
+  if ($target.PSObject.Properties['table_sha256']) { $expectedHash = [string]$target.table_sha256 }
+  if ($expectedHash -and $info.hash -and ($expectedHash.ToLowerInvariant() -ne $info.hash.ToLowerInvariant())) {
+    $reasons += ("sha256 {0} but the shipped table is {1}" -f $info.hash, $expectedHash.ToUpperInvariant())
   }
   if ($info.problem) { $reasons += $info.problem }
   return ($reasons -join '; ')

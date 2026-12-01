@@ -19,7 +19,7 @@ echo   What happens now, in two steps:
 echo     1^) dry run - the patch table is checked against the source.
 echo        About a minute. If it fails, nothing is built and the
 echo        message says which edit did not match.
-echo     2^) build - 16 edits are applied and the program is compiled.
+echo     2^) build - 17 edits are applied and the program is compiled.
 echo        Expect 20 to 60 minutes. The window is not frozen.
 echo.
 
@@ -60,7 +60,7 @@ if errorlevel 1 (
   echo    DRY RUN FAILED - nothing was built or installed.
   echo  ================================================================
   echo.
-  echo   Read the "table:" line above. It must say 16 entries.
+  echo   Read the "table:" line above. It must say 17 entries.
   echo   If it says 1, or the table is "not usable", that file is not
   echo   the one that ships:
   echo.
@@ -68,7 +68,7 @@ if errorlevel 1 (
   echo     2^) double-click  REPAIR-TABLES.bat  ^(same folder as this file^)
   echo     3^) it restores the table and offers to build again
   echo.
-  echo   If the table says 16 entries but an edit does not match, the
+  echo   If the table says 17 entries but an edit does not match, the
   echo   upstream source moved: copy the last screen into the chat.
   echo.
   pause

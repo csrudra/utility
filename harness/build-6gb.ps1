@@ -98,6 +98,15 @@ $logDir = Join-Path $WorkDir 'logs'
 $exeName = Split-Path -Leaf ([string]$record.exe)
 New-Item -ItemType Directory -Force -Path $WorkDir, $logDir | Out-Null
 
+function Get-TextSha256([string]$path) {
+  # A table's identity must not depend on the checkout's line endings: a Windows
+  # git checkout of an LF file has a different raw SHA-256 for identical content.
+  # Hash the text with CRLF normalised to LF, so it matches build\6gb\targets.json.
+  $text = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8).Replace("`r`n", "`n")
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try { $bytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($text)) } finally { $sha.Dispose() }
+  return ([System.BitConverter]::ToString($bytes)).Replace('-', '')
+}
 function Say([string]$text, [string]$colour = 'White') { Write-Host $text -ForegroundColor $colour }
 function Fail([string]$text) { Write-Host ''; Write-Host "FAILED: $text" -ForegroundColor Red; Write-Host ''; exit 1 }
 
@@ -140,9 +149,16 @@ Say ''
 # build fails, the first question is which table it read; this is the answer.
 $tablePath = Join-Path (Join-Path $repoRoot ('build\6gb\' + $Target)) 'edits.json'
 if (-not (Test-Path $tablePath)) { Fail "Missing patch table: $tablePath" }
-$tableSha = (Get-FileHash -Path $tablePath -Algorithm SHA256).Hash
+$tableSha = Get-TextSha256 $tablePath
 $tableEntries = 'unreadable'
-try { $tableEntries = @([System.IO.File]::ReadAllText($tablePath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json).Count } catch { }
+try {
+  # Windows PowerShell 5.1's ConvertFrom-Json writes a JSON array to the pipeline
+  # as ONE object, so @(... | ConvertFrom-Json).Count is 1 even for a 16-entry
+  # table. Assign the result first, then count the value - measuring the pipeline
+  # measured the wrapper.
+  $parsedTable = ([System.IO.File]::ReadAllText($tablePath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+  $tableEntries = @($parsedTable).Count
+} catch { }
 $expectedEntries = 0
 if ($record.PSObject.Properties['expected_entries']) { $expectedEntries = [int]$record.expected_entries }
 Say ("Table    : {0} entries{1}, sha256 {2}" -f $tableEntries, $(if ($expectedEntries -gt 0) { " (expected $expectedEntries)" } else { '' }), $tableSha) 'DarkGray'
@@ -303,7 +319,7 @@ Copy-Item -Path $built -Destination $installed -Force
 $budget | Set-Content -Path (Join-Path $WorkDir 'budget.txt') -Encoding UTF8
 
 $tablePath = Join-Path $repoRoot ("build\6gb\$Target\edits.json")
-$tableHash = (Get-FileHash $tablePath -Algorithm SHA256).Hash
+$tableHash = Get-TextSha256 $tablePath
 $groups = @('core')
 if ($Measured) { $groups += 'measured' }
 if ($useLevels) { $groups += 'levels' }

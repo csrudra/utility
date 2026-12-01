@@ -9,7 +9,7 @@ echo    Repair the 6 GB edition patch tables
 echo  ================================================================
 echo.
 echo   The edition is a list of edits applied to someone else's source:
-echo     build\6gb\nvidia\edits.json   must hold 16 edits
+echo     build\6gb\nvidia\edits.json   must hold 17 edits
 echo     build\6gb\ccs03\edits.json    must hold 20 edits
 echo.
 echo   If a build reported "table entries: 1" or "not usable", that
