@@ -1,0 +1,7 @@
+# Runtime output of the harness (created on the user's machine).
+harness/setup/
+harness/data/
+harness/config.json
+
+# A 6 GB edition build: source, target dir and logs are large and local.
+build/6gb/.cache/

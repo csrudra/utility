@@ -89,6 +89,36 @@ function Get-ConfiguredEngine {
   return 'ccs03'
 }
 
+# The 6 GB edition is built from source with its memory budget compiled in
+# (build\6gb\edits.json + `victory budget`). Its manifest sits next to the
+# executable. When it is present, exporting memory switches would override the
+# numbers the binary was built with - which is exactly what this launcher used
+# to do, and why a "6 GB" profile could starve the texture cache.
+$script:BuildOwnedSwitches = @(
+  'VICTORY_TEXTURE_BUDGET_MB', 'VICTORY_TEXTURE_ROOM_PERCENT',
+  'VICTORY_CARD_ROOM_FOR_TARGETS_MB', 'VICTORY_CARD_BUFFERS_MB',
+  'VICTORY_CARD_BUFFERS_MIN_MB', 'VICTORY_TEXTURE_STAGE_MB',
+  'VICTORY_BAKE_SOURCES_MB', 'VICTORY_INPLACE_MB',
+  'VICTORY_QUEUE2_LANDING_MB', 'VICTORY_CARD_FETCH_INFLIGHT',
+  'VICTORY_CARD_FETCH_INFLIGHT_MB', 'VICTORY_SHOT_MB',
+  'VICTORY_STAGING_POOL_MB', 'VICTORY_KEEP_SNAPSHOTS_MB',
+  'VICTORY_TILES_SMALL_WHEN_FULL_MB'
+)
+function Get-BuildEdition {
+  param([string]$Exe)
+  if ([string]::IsNullOrWhiteSpace($Exe)) { return $null }
+  $dir = Split-Path -Parent $Exe
+  if (-not $dir) { return $null }
+  $manifest = Join-Path $dir '6GB-EDITION.txt'
+  if (-not (Test-Path $manifest)) { return $null }
+  $info = [PSCustomObject]@{ name = 'unknown'; commit = ''; manifest = $manifest; budgetFile = (Join-Path $dir 'budget.txt') }
+  foreach ($line in (Get-Content $manifest -ErrorAction SilentlyContinue)) {
+    if ($line -match '^edition_name=(.+)$') { $info.name = $Matches[1].Trim() }
+    elseif ($line -match '^upstream_commit=(.+)$') { $info.commit = $Matches[1].Trim() }
+  }
+  return $info
+}
+
 # ============================ setup wizard ============================
 function Setup-Wizard {
   param([string]$presetHarness)
@@ -136,6 +166,7 @@ function Setup-Wizard {
   $detectedEngine = $null
   $harnessPath = [string]$harness
   if ($harnessPath -match '(?i)[\\/]setup[\\/]CCS03[\\/]target[\\/]release[\\/]victory\.exe$') { $detectedEngine = 'ccs03' }
+  elseif ($harnessPath -match '(?i)[\\/]setup[\\/]ccs03-6gb[\\/]victory\.exe$') { $detectedEngine = 'ccs03' }
   elseif ($harnessPath -match '(?i)[\\/]setup[\\/]foxhound[\\/]target[\\/]release[\\/]victory\.exe$') { $detectedEngine = 'foxhound' }
   elseif ($harnessPath -match '(?i)[\\/]setup[\\/]victory-unified[\\/]target[\\/]release[\\/]victory\.exe$') { $detectedEngine = 'unified' }
   elseif ($harnessPath -match '(?i)[\\/]setup[\\/]fxce[\\/]target[\\/]release[\\/]victory\.exe$') { $detectedEngine = 'fxce' }
@@ -236,7 +267,18 @@ function Set-GameEnv([string[]]$profiles, [string]$TextureNoWait = '') {
   function ShouldDisable($k) {
     return $disabled -contains $k
   }
+  # A binary built with the budget compiled in (build\6gb) owns these numbers:
+  # exporting them would override the code, which is what this launcher used to
+  # do to every profile. Removed from the child's environment instead.
+  $edition = $null
+  if ($script:Cfg) { $edition = Get-BuildEdition ([string]$script:Cfg.harness) }
+  $script:BuildOwnedSkipped = @()
   function E([string]$k, [string]$v) {
+    if ($edition -and ($script:BuildOwnedSwitches -contains $k)) {
+      Remove-Item -Path "Env:$k" -ErrorAction SilentlyContinue
+      if ($script:BuildOwnedSkipped -notcontains $k) { $script:BuildOwnedSkipped += $k }
+      return
+    }
     if (-not (ShouldDisable $k)) {
       Set-Item -Path "Env:$k" -Value $v
     } else {
@@ -249,7 +291,11 @@ function Set-GameEnv([string[]]$profiles, [string]$TextureNoWait = '') {
         if ($entry.MemberType -ne 'NoteProperty') { continue }
         $k = [string]$entry.Name
         if ($k -notmatch '^VICTORY_[A-Z0-9_]+$') { continue }
-        if (ShouldDisable $k) {
+        if ($edition -and ($script:BuildOwnedSwitches -contains $k)) {
+          # The compiled budget wins; say so instead of silently dropping it.
+          $script:BuildOwnedSkipped += $k
+          Remove-Item -Path "Env:$k" -ErrorAction SilentlyContinue
+        } elseif (ShouldDisable $k) {
           Remove-Item -Path "Env:$k" -ErrorAction SilentlyContinue
         } else {
           Set-Item -Path "Env:$k" -Value ([string]$entry.Value)
@@ -362,37 +408,41 @@ function Set-GameEnv([string[]]$profiles, [string]$TextureNoWait = '') {
     return
   }
 
-  # -- CCS03-specific laptop profile. Switches are fork/commit-specific and must be verified upstream.
+  # -- CCS03-specific profile. Only switches the CCS03 source actually reads are
+  # exported: a variable present in the environment is not proof that a binary
+  # consumed it. Eleven of the 40 that used to be here (VICTORY_OWN_UPSCALER,
+  # VICTORY_COMPOSE, VICTORY_DYNAMIC_SLOTS, VICTORY_BVH_MISS, VICTORY_WIDE_TEXTURES,
+  # VICTORY_HOIST_CLAMPS, VICTORY_HAIR, VICTORY_SHOW_AFTER, VICTORY_PIPELINE_PRIORITY,
+  # VICTORY_TURBO_THREADS, VICTORY_NO_WATCHDOG) appear nowhere in the CCS03 branch,
+  # so they did nothing at all.
+  #
+  # Memory numbers are not exported either. CCS03 sizes its texture cache from the
+  # card's own DXGI budget (68 % on an 8 GiB-or-less card); the old 768 MB budget
+  # and 86 % room here overrode that and starved the cache - one route to the
+  # classic 6 GB "blocks of missing texture". The 6 GB edition compiles its numbers
+  # in instead (build\6gb), and this profile exports no memory switch at all.
   E VICTORY_DISPLAY_MODE '1920x1080';  E VICTORY_RELAY '2';            E VICTORY_ASYNC_SUBMIT '1'
   E VICTORY_QUEUE2 '1';                E VICTORY_INDIRECT_WINDOW '1';  E VICTORY_COPY_PLAIN '1'
-  E VICTORY_TEXTURE_NO_WAIT '1';       E VICTORY_WIDE_TEXTURES '1';    E VICTORY_TEXTURE_DROP_MIPS '1'
-  E VICTORY_TEXTURE_ROOM_PERCENT '86'; E VICTORY_CARD_ROOM_FOR_TARGETS_MB '1024'
+  E VICTORY_TEXTURE_NO_WAIT '1';       E VICTORY_TEXTURE_DROP_MIPS '1'
   # CCS03's own play.ps1 uses 0.9 (ambient.rs default is 0.6); this is the
   # upstream script's starting value, not a promise of physically correct GI.
   E VICTORY_AMBIENT $ambientEffective
   E VICTORY_JOIN_PARTS '1';            E VICTORY_BACK_OWN_VIEW '1'
   E VICTORY_INDIRECT_GATHER '1';       E VICTORY_CARD_REHASH_RUNS '1'; E VICTORY_TEXTURE_BACK '1'
   E VICTORY_CARD_HASH_LEN '1'
-  # -- CCS03 present/upscale profile values; support depends on the source revision
-  E VICTORY_OWN_UPSCALER '1';          E VICTORY_COMPOSE '1';          E VICTORY_SHOW_AFTER '1'
-  E VICTORY_PIPELINE_WAIT_MS '10000';  E VICTORY_PIPELINE_PRIORITY 'normal'
-  E VICTORY_DYNAMIC_SLOTS '262144';    E VICTORY_D3D12_DRED 'light';   E VICTORY_WAVE_WIDE '0'
-  # CCS03 laptop profile keeps its structure builder off; end stale ray walks.
-  # This switch is intentionally absent from the ray-tracing-capable unified profile.
-  E VICTORY_BVH_MISS '1'
-  # -- performance-related switches reported for CCS03; not independently measured here
-  E VICTORY_HOIST_CLAMPS '7';          E VICTORY_CARD_BUFFERS_MIN_MB '1'
-  E VICTORY_HAIR '0';                  E VICTORY_WIDE_REFRESH '1'
-  E VICTORY_TEXTURE_CATCHUP '0';       E VICTORY_CARD_FETCH_INFLIGHT '0'
-  # -- 6 GB card budget
-  E VICTORY_TEXTURE_BUDGET_MB '768';   E VICTORY_CARD_BUFFERS_MB '512'
+  E VICTORY_PIPELINE_WAIT_MS '10000';  E VICTORY_D3D12_DRED 'light';   E VICTORY_WAVE_WIDE '0'
+  E VICTORY_WIDE_REFRESH '1'
 
-  if ($profiles -contains 'fast')    { E VICTORY_TURBO_THREADS '1'; E VICTORY_DISPLAY_MODE '1280x720' }
+  if ($profiles -contains 'fast')    { E VICTORY_DISPLAY_MODE '1280x720' }
   if ($profiles -contains 'smooth')  { E VICTORY_DISPLAY_MODE '1280x720'
                                        E VICTORY_TEXTURE_STAGE_MS '25'; E VICTORY_TEXTURE_STAGE_MB '48' }
   if ($profiles -contains 'steady')  { E VICTORY_GAME_STEP_MS '33' }   # slow-motion clock (opt-in)
-  if ($profiles -contains 'debug')   { E VICTORY_D3D12_DRED 'faults'; E VICTORY_NO_WATCHDOG '1' }
+  if ($profiles -contains 'debug')   { E VICTORY_D3D12_DRED 'faults' }
   Apply-ExtraEnv
+  if ($script:BuildOwnedSkipped.Count -gt 0) {
+    Write-Host ''
+    Write-Host ("  This build carries its memory budget in code, so these were NOT exported: {0}" -f (($script:BuildOwnedSkipped | Sort-Object -Unique) -join ', ')) -ForegroundColor Cyan
+  }
 }
 
 # ============================ preflight (quick gates) =================
@@ -532,6 +582,22 @@ function Start-GameWithMonitor($cfg, [string[]]$profiles, [int]$MaxMinutes = 0, 
     'binary_build_provenance=not verified by this launcher'
     "run_profile=$profileLabel"
   )
+  # A build made by build-6gb.ps1 carries its own memory budget and a manifest.
+  # Record both, and put the budget next to the log so the bundle shows whether
+  # the executable really had the numbers compiled in.
+  $edition = Get-BuildEdition ([string]$cfg.harness)
+  if ($edition) {
+    $settings += "build_edition=$($edition.name)"
+    $settings += "build_edition_commit=$($edition.commit)"
+    $settings += "build_edition_manifest=$($edition.manifest)"
+    if (Test-Path $edition.budgetFile) {
+      $budgetCopy = Join-Path $logDir "build-budget-$stamp.txt"
+      Copy-Item $edition.budgetFile $budgetCopy -Force
+      $settings += "build_budget=build-budget-$stamp.txt"
+    }
+  } else {
+    $settings += 'build_edition=none (the launcher profile exports its own switches)'
+  }
   $envSettings = @(Get-ChildItem Env: | Where-Object { $_.Name -like 'VICTORY_*' } |
     Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Value)" })
   $settings += $envSettings
@@ -713,6 +779,7 @@ function Export-ForAI($cfg, $runLog, $csv) {
   $sys += 'run-*.err.log  = error stream'
   $sys += 'telemetry-*.csv= cpu/ram/commit/gpu/vram samples every 2 seconds'
   $sys += 'settings-*.txt = exact VICTORY_* switches used for that run'
+  $sys += 'build-budget-*.txt = the memory budget compiled into the executable (6 GB edition only)'
   $sys += 'preflight.txt  = machine health checks'
   $sys | Set-Content (Join-Path $stage 'system.txt')
 
@@ -736,6 +803,8 @@ function Export-ForAI($cfg, $runLog, $csv) {
   if ($errLog -and (Test-Path $errLog)) { Copy-Item $errLog $stage }
   if ($csv -and (Test-Path $csv))       { Copy-Item $csv $stage }
   Get-ChildItem (Join-Path $cfg.dataDir 'logs') -Filter 'settings-*.txt' -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime | Select-Object -Last 1 | ForEach-Object { Copy-Item $_.FullName $stage }
+  Get-ChildItem (Join-Path $cfg.dataDir 'logs') -Filter 'build-budget-*.txt' -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTime | Select-Object -Last 1 | ForEach-Object { Copy-Item $_.FullName $stage }
   Copy-Item (Config-Path) $stage -ErrorAction SilentlyContinue
 
@@ -1113,6 +1182,42 @@ function Action-ResourceTracker {
   Write-Host '  No settings were changed.' -ForegroundColor DarkGray
   Pause-OK
 }
+# ============================ 6 GB edition ===========================
+function Action-Build6GB {
+  Write-Banner
+  Write-Host '6 GB / 16 GB EDITION - memory limits compiled into the program' -ForegroundColor Cyan
+  Write-Host ''
+  Write-Host 'Rebuilds the harness from source with the numbers in the code instead of'
+  Write-Host 'in the environment:'
+  Write-Host '   - texture cache stops at 3072 MB whatever the driver reports'
+  Write-Host '   - texture share of a card of 8 GB or less: 62 % (upstream: 68 %)'
+  Write-Host '   - title memory copies 255 (not 1023), in-place pages 1 GB (not 4 GB),'
+  Write-Host '     staging rings, queue landing, fetch ring and capture memory halved'
+  Write-Host '   - `victory budget` prints what the binary was built with'
+  Write-Host ''
+  Write-Host 'It downloads the CCS03 source, applies build\6gb\edits.json and compiles it.'
+  Write-Host 'A build takes 20-60 minutes. A binary that is already there is not reused.'
+  Write-Host ''
+  $known = Join-Path $script:Root 'setup\ccs03-6gb\6GB-EDITION.txt'
+  if (Test-Path $known) {
+    foreach ($line in (Get-Content $known -ErrorAction SilentlyContinue)) {
+      if ($line -match '^(edition_name|upstream_commit|built_at)=(.+)$') {
+        Write-Host ("  {0,-16} {1}" -f $Matches[1], $Matches[2]) -ForegroundColor Green
+      }
+    }
+  }
+  Write-Host ''
+  $go = (Ask 'Build it now? (y/n)' 'n')
+  if ($go -notmatch '^(y|yes)$') { return }
+  $params = @{ Install = $true }
+  $levels = (Ask 'Also compile levels-on-demand (experimental: blurred instead of black when the card is full)? (y/n)' 'n')
+  if ($levels -match '^(y|yes)$') { $params.LevelsOnDemand = $true }
+  $lto = (Ask 'Also build with LTO (slower build, faster run)? (y/n)' 'y')
+  if ($lto -match '^(y|yes)$') { $params.Lto = $true }
+  & (Join-Path $script:Root 'build-6gb.ps1') @params
+  Pause-OK
+}
+
 function Action-OpenLogs {
   $logDir = Join-Path $script:Cfg.dataDir 'logs'
   New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -1141,7 +1246,13 @@ if ($DataDir -and $config) { $config.dataDir = $DataDir }
 # no harness yet? first try to reuse one from an earlier (possibly interrupted) setup
 $autoHarness = $null
 $built = Join-Path $script:Root 'setup\CCS03\target\release\victory.exe'
-if (Test-Path $built) {
+$built6gb = Join-Path $script:Root 'setup\ccs03-6gb\victory.exe'
+if (Test-Path $built6gb) {
+  # The 6 GB edition is preferred when both exist: it is the one built for this
+  # machine shape, and its manifest tells the launcher not to export memory switches.
+  Write-Host '  Found the 6 GB edition build from an earlier setup - reusing it.' -ForegroundColor Green
+  $autoHarness = $built6gb
+} elseif (Test-Path $built) {
   Write-Host '  Found the harness from an earlier setup - reusing it (nothing is rebuilt).' -ForegroundColor Green
   $autoHarness = $built
 }
@@ -1174,6 +1285,10 @@ while ($true) {
   Write-Host "  Game   : $($config.gameExe)" -ForegroundColor DarkGray
   Write-Host "  Harness: $($config.harness)" -ForegroundColor DarkGray
   Write-Host "  Logs   : $($config.dataDir)" -ForegroundColor DarkGray
+  $menuEdition = Get-BuildEdition ([string]$config.harness)
+  if ($menuEdition) {
+    Write-Host "  Build  : $($menuEdition.name) - memory budget inside the program" -ForegroundColor Cyan
+  }
   Write-Host ''
   Write-Host '  [1] PLAY               (profile settings + live stats)' -ForegroundColor White
   Write-Host '  [2] CHECK MY PC        (is everything ready?)' -ForegroundColor White
@@ -1186,8 +1301,9 @@ while ($true) {
   Write-Host '  [9] UPDATE FROM GITHUB (get the newest fixes)' -ForegroundColor White
   Write-Host '  [10] Quit' -ForegroundColor White
   Write-Host '  [11] RESOURCE SNAPSHOT (system totals only; no per-switch attribution)' -ForegroundColor White
+  Write-Host '  [12] BUILD 6 GB EDITION (memory limits compiled into the program)' -ForegroundColor White
   Write-Host ''
-  $choice = Ask-Number 'What do you want to do' 1 1 11
+  $choice = Ask-Number 'What do you want to do' 1 1 12
   switch ($choice) {
     1 { Action-Play }
     2 { Action-CheckPC }
@@ -1200,5 +1316,6 @@ while ($true) {
     9 { Action-Update }
     10 { Write-Host 'Bye!' -ForegroundColor Cyan; exit 0 }
     11 { Action-ResourceTracker }
+    12 { Action-Build6GB; $config = Load-Config; $script:Cfg = $config }
   }
 }

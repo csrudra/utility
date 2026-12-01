@@ -14,7 +14,41 @@
   [9] UPDATE FROM GITHUB get the newest fixes
   [10] Quit
   [11] RESOURCE SNAPSHOT  system totals only; no per-switch attribution
+  [12] BUILD 6 GB EDITION memory limits compiled into the program
 ```
+
+## The 6 GB / 16 GB edition — `[12]`
+
+This is the only path here that puts the memory limits in the **program**. The
+launcher's profiles can only export `VICTORY_*` variables, and a variable is not
+proof that a fork reads it: of the 40 the CCS03 profile used to export, 11 do
+not exist anywhere in the CCS03 source, and two of the ones that did
+(`VICTORY_TEXTURE_BUDGET_MB=768`, `VICTORY_TEXTURE_ROOM_PERCENT=86`) overrode the
+source's own small-VRAM logic and starved the texture cache.
+
+`[12]` downloads the CCS03 source pinned to a commit, applies
+`build\6gb\edits.json` (20 anchored edits), builds it, and then **checks the
+binary**: `victory budget` must print the edition string or the build is not
+installed. The result goes to `setup\ccs03-6gb\` with a manifest
+(`6GB-EDITION.txt`) naming the upstream commit, the patch-table hash, every
+source file's hash and the budget.
+
+Why it matters on this machine shape: the texture cache gets a hard 3072 MB
+ceiling instead of a share of whatever the driver reports, the card's texture
+share drops from 68 % to 62 %, raw-address title copies drop from 4 GiB to
+1 GiB, and the staging/landing/fetch/capture pools are halved. The whole table,
+the arithmetic and the limits are in
+[`../PORTWATCH_BUILD_6GB.md`](../PORTWATCH_BUILD_6GB.md).
+
+`pull.bat` fetches the patch table with the rest of the program files, but it does
+not rebuild: an existing `setup\ccs03-6gb\` stays as built until you run `[12]`
+again (the manifest records which commit and patch table it came from, so a
+rebuild after an update is visible in the log).
+
+Once such a build is selected, this launcher exports **no memory switch** for the
+CCS03 profile (it prints the ones it suppressed), records
+`build_edition=`/`build_edition_commit=` in `settings-*.txt`, and copies the
+build's `budget.txt` next to the run log so the AI bundle carries it.
 
 ## First-time setup (4 basic questions; profile selection if needed)
 
@@ -174,6 +208,9 @@ For a useful diagnosis, export the exact run log/settings and include: (1) wheth
 | `..\pull.bat` / `..\pull.ps1` | double-click updater — gets new fixes from GitHub (see "Staying up to date") |
 | `launcher.ps1` | the one launcher (wizard, menu, live stats, AI export) |
 | `TRY-FXCELESS.cmd` / `try-fxce.ps1` | high-risk experimental fork switcher; see the resource warnings above |
+| `build-6gb.ps1` | builds the 6 GB / 16 GB edition: pinned source, patched, verified with `victory budget` |
+| `patch-6gb.ps1` | applies `..\build\6gb\edits.json` to a source tree (`-Check` reports only) |
+| `setup\ccs03-6gb\` | that build: `victory.exe`, `6GB-EDITION.txt`, `budget.txt`, `src\`, `logs\` |
 | `preflight.ps1` | full PC check (also callable from the menu) |
 | `fix-blackscreen.ps1` | read-only black-screen diagnosis (also callable from the menu; changes nothing) |
 | `config.json` | created on first run — your remembered answers |
