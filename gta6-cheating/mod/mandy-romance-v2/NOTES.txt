@@ -1,0 +1,11 @@
+Mandy Romance & Affection - Jason Edition v2.0 (GTA VI, ViceHook 0.34 Lua)
+Install: vodka/mods/scripts/jason-not-refuse-mandy/ (main.lua + manifest.ini)
+Requires ViceHook.dll 0.34.0 + ViceMenu.asi + ViceLua.asi in vodka/mods/
+Keys: PAGEUP call/menu, arrows+ENTER, BACKSPACE close, END ViceMenu
+Working: menu, dialogue subtitles, stage progression, state.txt persistence,
+autonomous lines, follow/passenger, Lucia jealousy catch.
+Blocked: voice silent (speech config names unknown; string arg wrong, hash of
+GENERIC_* returns false, captured instance hashes invalid, scripted create -1),
+hug/kiss paired animation clips unidentified (positioning only).
+API traps: spawn_ped takes model key number (vh.find_model), GET_OFFSET takes
+(entity, vector table), draw color is packed number, speech native arg is hash.

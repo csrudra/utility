@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GTA VI — Cheating: Lucia × Jason × Mandy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="logo">VI</span>
+    <div>
+      <h1>CHEATING <span>made available</span></h1>
+      <p class="sub">Lucia × Jason × Mandy — love-triangle prototype · fan-made, not affiliated with Rockstar</p>
+    </div>
+  </div>
+  <div class="hud" id="hud"></div>
+</header>
+
+<main>
+  <section class="cards" id="cards"></section>
+
+  <section class="panel" id="defendPanel" hidden>
+    <h2>⚠️ Lucia is attacking Mandy!</h2>
+    <p>Jason — get between them. Choose how to defend Mandy:</p>
+    <div class="btn-row">
+      <button data-defend="block">🛡️ Block — take the hit, shield Mandy</button>
+      <button data-defend="counter">👊 Counter — hit Lucia back</button>
+      <button data-defend="talk_down">🗣️ Talk Lucia down</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>📍 Where to</h2>
+    <div class="btn-row" id="locations"></div>
+    <div class="btn-row">
+      <button id="sleepBtn">😴 Sleep (heal + next day)</button>
+      <button id="triggerBtn">⚔️ Lucia attacks Mandy (provoke)</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>💗 Lucia — official partner</h2>
+    <div class="btn-row" id="luciaActions"></div>
+    <h3>Attack Lucia as Jason</h3>
+    <div class="btn-row danger" id="luciaCombat"></div>
+  </section>
+
+  <section class="panel secret">
+    <h2>🤫 Mandy — secret</h2>
+    <div class="btn-row" id="mandyActions"></div>
+    <h3>Attack Mandy</h3>
+    <div class="btn-row danger" id="mandyCombat"></div>
+  </section>
+
+  <section class="panel">
+    <h2>🎭 Big moves</h2>
+    <div class="btn-row">
+      <button id="lieBtn">🤥 Lie to Lucia</button>
+      <button id="confessBtn">😔 Confess to Lucia</button>
+      <button id="chooseMandyBtn">💔 Choose Mandy (dump Lucia)</button>
+      <button id="chooseLuciaBtn">💍 Choose Lucia (dump Mandy)</button>
+    </div>
+    <div class="btn-row">
+      <button id="saveBtn">💾 Save</button>
+      <button id="loadBtn">📂 Load</button>
+      <button id="exportBtn">⬇️ Export save</button>
+      <button id="resetBtn" class="danger-btn">↺ New game</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>📜 Log</h2>
+    <div id="log" class="log"></div>
+  </section>
+
+  <section class="panel" id="endingPanel" hidden>
+    <h2 id="endingTitle"></h2>
+    <p id="endingText"></p>
+    <button id="againBtn">↺ Play again</button>
+  </section>
+</main>
+
+<footer>
+  <p>Fan prototype built from zero. GTA VI is not released; this simulates the requested cheating system (attack Lucia, affection with Mandy, defend Mandy) as a playable model — not a mod of the actual game. Engine: <code>engine.js</code> · Tests: <code>tests/engine.test.js</code></p>
+</footer>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
