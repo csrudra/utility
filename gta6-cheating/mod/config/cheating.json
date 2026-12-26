@@ -1,0 +1,31 @@
+{
+  "comment": "Single source of truth for balance. Mirrors engine.js. Edit here, then copy values into scripts/cheating.lua + cheating.py.",
+  "characters": {
+    "jason": { "health": 100, "stress": 15, "money": 500 },
+    "lucia": { "health": 100, "affection": 70, "trust": 80, "suspicion": 10, "jealousy": 15, "status": "partner" },
+    "mandy": { "health": 100, "affection": 25, "trust": 30, "status": "secret" },
+    "rivalry": 10,
+    "heat": 0
+  },
+  "weapons": {
+    "shove":  { "min": 4,  "max": 9,  "heat": 2,  "trustHit": 15 },
+    "punch":  { "min": 10, "max": 20, "heat": 6,  "trustHit": 25 },
+    "bat":    { "min": 20, "max": 34, "heat": 12, "trustHit": 40 }
+  },
+  "locations": {
+    "safehouse": { "risk": 5 },
+    "motel":     { "risk": 2 },
+    "diner":     { "risk": 8 },
+    "beach":     { "risk": 10 },
+    "bar":       { "risk": 12 },
+    "street":    { "risk": 14 }
+  },
+  "suspicion_tiers": { "calm": [0, 30], "watching": [31, 60], "confronting": [61, 85], "explosive": [86, 100] },
+  "defend": {
+    "block":     { "jasonDamage": [6, 14],  "mandyAffection": 15, "luciaTrustHit": 20 },
+    "counter":   { "luciaDamage": [10, 20], "mandyAffection": 10, "heat": 8 },
+    "talk_down": { "baseChance": 0.4, "affectionScale": 200, "failDamage": [8, 16] }
+  },
+  "retaliation": { "chance": 0.65, "damage": [5, 16] },
+  "lie": { "baseCatchChance": 0.25, "perEvidence": 0.08, "suspicionOnCatch": 25, "trustOnCatch": -20 }
+}

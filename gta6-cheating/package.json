@@ -1,0 +1,9 @@
+{
+  "name": "gta6-cheating",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GTA VI cheating love-triangle prototype: Lucia x Jason x Mandy",
+  "scripts": {
+    "test": "node --test tests/engine.test.js"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "name": "gta6-cheating-lucia-jason-mandy",
+  "version": "0.1.0",
+  "description": "Cheating made available: Jason can have affection with Mandy, attack Lucia, and defend Mandy when Lucia attacks her. Fan-made, not affiliated with Rockstar Games.",
+  "author": "utility (fan prototype)",
+  "game": "Grand Theft Auto VI",
+  "status": "ViceHook Lua mod v2.1.0 (merged in mandy-romance-v2/)",
+  "requires": [
+    "ViceHook 0.21.0 or newer (manifest min_vicehook; NOTES.txt targets 0.34.0)",
+    "ViceMenu.asi",
+    "ViceLua.asi"
+  ],
+  "files": [
+    "scripts/cheating.lua",
+    "scripts/cheating.py",
+    "config/cheating.json"
+  ],
+  "merged_mandy_mod": {
+    "folder": "mandy-romance-v2",
+    "source": "user-supplied mandy-romance-v2-0802.zip (ana for Mla, v2.0.0)",
+    "merged_into": "main.lua (v2.1.0)",
+    "note": "The user's existing Mandy romance mod, extended with the full triangle: Attack Lucia, Defend Mandy (block/counter/talk-down), Lucia suspicion tiers, zone risk, Choose Mandy, Status/Endings HUD. Original v2.0.0 kept alongside. This is the concrete mod.",
+    "files": [
+      "mandy-romance-v2/main.lua",
+      "mandy-romance-v2/manifest.ini",
+      "mandy-romance-v2/README.md"
+    ]
+  },
+  "features": [
+    "Affection / romance route with Mandy (stages, dates, follow, vehicle passenger)",
+    "Attack Lucia as Jason (shove / punch / bat, Lucia retaliates)",
+    "Defend Mandy when Lucia attacks her (Block / Counter / Talk Down)",
+    "Lucia suspicion tiers + zone risk",
+    "Choose Mandy partner path + Status & Endings",
+    "Always-on HUD (suspicion, Mandy affection/stage, health, money, partner, zone)"
+  ],
+  "balance_source": "../../engine.js",
+  "prototype": "../../index.html",
+  "license": "Fan project. GTA VI and all character names are trademarks of Rockstar Games / Take-Two Interactive. Do not redistribute game files."
+}
